@@ -134,9 +134,11 @@ void main() {
     late FixtureTest campaign;
 
     setUpAll(() async {
+      // A fixed seed: a random one missed the planted bug once on a CI
+      // runner, and these tests are about what a finding campaign reports.
       tests = await runFixture(
         'test/fixtures/stepper_oracle.dart',
-        environment: {'HEGEL_DATABASE': '0'},
+        environment: {'HEGEL_DATABASE': '0', 'SIBYL_SEED': '1'},
       );
       campaign = tests[campaignName]!;
     });
