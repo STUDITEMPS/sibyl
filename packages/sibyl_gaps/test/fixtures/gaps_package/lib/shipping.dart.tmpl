@@ -1,0 +1,9 @@
+/// The shipping fee, in cents, for an order of [total] cents.
+///
+/// Orders of 5000 cents or more ship free; smaller orders pay 499.
+int shippingFee(int total) {
+  if (total >= 5000) {
+    return 0;
+  }
+  return 499;
+}

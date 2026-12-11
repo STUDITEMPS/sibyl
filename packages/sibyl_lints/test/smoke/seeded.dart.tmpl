@@ -1,0 +1,19 @@
+// Seeded file for tool/lint_smoke.sh, copied into packages/sibyl/test/.
+// It is clean apart from one pure_model lint: the model reads the clock.
+import 'package:sibyl/sibyl.dart';
+
+void main() {
+  oracleProperty<int, int>(
+    id: 'smoke.pure_model',
+    law: const Law(
+      statement: 'The model is pure.',
+      authority: 'tool/lint_smoke.sh',
+      limits: 'none',
+    ),
+    owns: const [],
+    examples: const [1],
+    model: (history) => DateTime.now().millisecond + history,
+    driver: (history, observe) => observe('value', history),
+    check: (_, _, _) => pass,
+  );
+}

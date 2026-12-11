@@ -1,0 +1,19 @@
+name: sibyl_flutter
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2.1.0
+    with:
+      working_directory: packages/sibyl_flutter
+      flutter_version_file: .fvmrc
+      runs_on: blacksmith-2vcpu-ubuntu-2404
+      timeout_minutes: 30

@@ -1,0 +1,19 @@
+name: spell_check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+  push:
+    branches: [main]
+
+jobs:
+  spell_check:
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/spell_check.yml@v2.1.0
+    with:
+      config: .github/cspell.json
+      includes: |
+        **/*.md
+        **/*.yaml
+        **/*.yml
+        **/*.dart
+      runs_on: blacksmith-2vcpu-ubuntu-2404

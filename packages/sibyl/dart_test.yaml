@@ -1,0 +1,4 @@
+# Meta tests spawn `dart test` on fixtures. Concurrent spawns race on the
+# workspace's .dart_tool/native_assets.yaml while running build hooks
+# (FileSystemException, errno 9), so test files run one at a time.
+concurrency: 1

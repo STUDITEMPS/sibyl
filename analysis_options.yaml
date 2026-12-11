@@ -1,0 +1,21 @@
+include: package:lint/package.yaml
+
+analyzer:
+  exclude:
+    - packages/sibyl_gaps/test/fixtures/**
+    - "*_hunt/**"
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+plugins:
+  sibyl_lints:
+    path: packages/sibyl_lints
+    diagnostics:
+      pure_model: true
+
+linter:
+  rules:
+    # Drivers and property bodies may be sync or async by design, so their
+    # types are FutureOr<void>.
+    avoid_futureor_void: false

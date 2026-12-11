@@ -1,0 +1,15 @@
+name: sibyl_lints
+description: Analyzer plugin with sibyl rules (pure_model).
+version: 0.1.0
+repository: https://github.com/STUDITEMPS/sibyl/tree/main/packages/sibyl_lints
+issue_tracker: https://github.com/STUDITEMPS/sibyl/issues
+resolution: workspace
+environment:
+  sdk: ^3.13.0
+dependencies:
+  analysis_server_plugin: 0.3.26
+  analyzer: ^14.7.0
+dev_dependencies:
+  analyzer_testing: ^0.4.5
+  test: ^1.25.0
+  test_reflective_loader: ^0.6.0

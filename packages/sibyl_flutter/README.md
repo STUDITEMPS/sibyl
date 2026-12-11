@@ -1,0 +1,81 @@
+# sibyl_flutter
+
+Widget oracles for Flutter, built on `sibyl`. `oracleWidgetProperty` takes
+the same options as `oracleProperty`, with two differences: the driver gets
+the test's `WidgetTester`, and `generated` is a hegel `Generator`, run in
+`hegelFlutterWidgetTest`.
+
+## Install
+
+```bash
+flutter pub add dev:sibyl dev:sibyl_flutter dev:hegeltest:0.12.0
+```
+
+## Usage
+
+```dart
+// test/oracle/count_stepper_oracle_test.dart
+import 'package:sibyl/sibyl.dart';
+import 'package:sibyl_flutter/sibyl_flutter.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hegeltest/hegeltest.dart';
+import 'package:my_app/count_stepper.dart';
+
+void main() {
+  oracleWidgetProperty<List<String>, List<int>>(
+    id: 'stepper.clamp',
+    law: const Law(
+      statement: 'After every tap the stepper shows its count clamped to 0–9.',
+      authority: 'CountStepper dartdoc',
+      limits: 'Taps only; no keyboard or semantics actions.',
+    ),
+    owns: const ['lib/count_stepper.dart#CountStepper'],
+    examples: const [
+      ['+', '+', '-'],
+    ],
+    generated: lists(sampled(['+', '-']), maxSize: 30),
+    model: (taps) {
+      var count = 0;
+      return [
+        for (final tap in taps)
+          count = (tap == '+' ? count + 1 : count - 1).clamp(0, 9),
+      ];
+    },
+    driver: (tester, taps, observe) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: CountStepper(),
+        ),
+      );
+      for (final tap in taps) {
+        await tester.tap(find.byKey(Key(tap == '+' ? 'plus' : 'minus')));
+        await tester.pump();
+        final text = tester.widget<Text>(find.byKey(const Key('count')));
+        observe('count', int.parse(text.data!));
+      }
+    },
+    check: (taps, observations, expected) =>
+        differs(
+          'count',
+          actual: [for (final o in observations) o.value],
+          expected: expected,
+        ) ??
+        pass,
+  );
+}
+```
+
+Examples, `determinism` and calibrations run in `testWidgets`; each driver
+run starts from an empty widget tree, and a framework exception the tester
+catches becomes a `throws` observation. A failure's replay line uses
+`flutter test`:
+
+```bash
+HEGEL_DATABASE=0 SIBYL_SEED=<n> flutter test test/oracle/count_stepper_oracle_test.dart --plain-name 'stepper.clamp generated'
+```
+
+A calibration's `driver:` gets no `WidgetTester`; use `corrupt:` to derive
+wrong observations from a real widget run. See the
+[root README](../../README.md) for more.

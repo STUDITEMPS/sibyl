@@ -1,0 +1,27 @@
+name: skills
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "tool/check_skills.sh"
+      - ".github/workflows/skills.yaml"
+  push:
+    branches: [main]
+
+jobs:
+  skills_lint:
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/skills_lint.yml@v2.1.0
+    with:
+      skills_directories: skills
+      runs_on: blacksmith-2vcpu-ubuntu-2404
+
+  # Checks skills_lint does not make: under 500 lines, no npm tooling.
+  check_skills:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - name: 📚 Git Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔍 Check Skills
+        run: ./tool/check_skills.sh

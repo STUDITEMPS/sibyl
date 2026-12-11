@@ -1,0 +1,25 @@
+name: pana
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pana:
+    name: pana (${{ matrix.package }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # sibyl_flutter joins once sibyl is on pub.dev: pana resolves each
+        # package on its own, so `sibyl: ^0.1.0` must be published first.
+        package: [sibyl, sibyl_gaps, sibyl_lints]
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/pana.yml@v2.1.0
+    with:
+      working_directory: packages/${{ matrix.package }}
+      runs_on: blacksmith-2vcpu-ubuntu-2404
+      min_score: 160

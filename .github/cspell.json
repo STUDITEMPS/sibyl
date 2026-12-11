@@ -1,0 +1,39 @@
+{
+  "version": "0.2",
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "language": "en,en-GB",
+  "dictionaries": [
+    "dart",
+    "softwareTerms",
+    "companies",
+    "misc"
+  ],
+  "ignorePaths": [
+    "**/.dart_tool/**",
+    "**/build/**",
+    "**/pubspec.lock",
+    "**/*_hunt/**",
+    "**/docs/**",
+    "**/packages/sibyl_gaps/test/fixtures/**"
+  ],
+  "words": [
+    "alikes",
+    "Blacksmith",
+    "futureor",
+    "fvmrc",
+    "greppable",
+    "hegeltest",
+    "involutory",
+    "libhegel",
+    "mktemp",
+    "mutmut",
+    "pana",
+    "pubspecs",
+    "sibyl",
+    "STUDITEMPS",
+    "subosito",
+    "Takuto",
+    "tmpl",
+    "vcpu"
+  ]
+}

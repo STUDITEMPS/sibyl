@@ -1,0 +1,82 @@
+[
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 7,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true",
+    "original": "total >= 5000"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 7,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false",
+    "original": "total >= 5000"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 13,
+    "mutatorName": "EqualityOperator",
+    "replacement": ">",
+    "original": ">="
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 13,
+    "mutatorName": "EqualityOperator",
+    "replacement": "<",
+    "original": ">="
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 22,
+    "mutatorName": "BlockStatement",
+    "replacement": "{}",
+    "original": "{\n    return 0;\n  }"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 16,
+    "mutatorName": "NumberLiteral",
+    "replacement": "5001",
+    "original": "5000"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 5,
+    "column": 16,
+    "mutatorName": "NumberLiteral",
+    "replacement": "4999",
+    "original": "5000"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 6,
+    "column": 12,
+    "mutatorName": "NumberLiteral",
+    "replacement": "1",
+    "original": "0"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 8,
+    "column": 10,
+    "mutatorName": "NumberLiteral",
+    "replacement": "500",
+    "original": "499"
+  },
+  {
+    "file": "lib/shipping.dart",
+    "line": 8,
+    "column": 10,
+    "mutatorName": "NumberLiteral",
+    "replacement": "498",
+    "original": "499"
+  }
+]

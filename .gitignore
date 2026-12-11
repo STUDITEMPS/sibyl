@@ -1,0 +1,5 @@
+.fvm/
+.dart_tool/
+build/
+.hegel/
+.DS_Store

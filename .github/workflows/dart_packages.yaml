@@ -1,0 +1,55 @@
+name: dart_packages
+
+# VGV's dart_package workflow resolves with the bare Dart SDK, which cannot
+# resolve this workspace (sibyl_flutter needs Flutter), and its Flutter
+# sibling runs `flutter test`, under which sibyl's tests hang. This job runs
+# the same format, analyze and test steps with the pinned Flutter SDK.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.package }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [sibyl, sibyl_gaps, sibyl_lints]
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+
+    steps:
+      - name: 📚 Git Checkout
+        uses: actions/checkout@v7
+
+      - name: 🐦 Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: 📦 Install Dependencies
+        run: flutter pub get
+
+      - name: ✨ Check Formatting
+        run: dart format --set-exit-if-changed .
+
+      - name: 🕵️ Analyze
+        run: dart analyze --fatal-infos --fatal-warnings lib test
+
+      - name: 🧪 Run Tests
+        run: dart test --test-randomize-ordering-seed random
+
+      - name: 🔌 Lint Plugin Smoke
+        if: matrix.package == 'sibyl_lints'
+        working-directory: .
+        run: ./tool/lint_smoke.sh

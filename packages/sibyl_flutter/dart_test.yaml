@@ -1,0 +1,5 @@
+# Meta tests spawn `flutter test` on fixtures. Concurrent test processes race
+# on the workspace's .dart_tool/native_assets.yaml while running build hooks
+# (FileSystemException, errno 9), so test files run one at a time, as in
+# packages/sibyl.
+concurrency: 1

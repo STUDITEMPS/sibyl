@@ -1,0 +1,22 @@
+// engine_test.dart copies this to test/shipping_test.dart. Strengthened: 5000 pins
+// the boundary, so every mutant of expected_mutants.json is killed.
+import 'package:sibyl/sibyl.dart';
+import 'package:gaps_package/shipping.dart';
+
+void main() {
+  oracleProperty<int, int>(
+    id: 'shipping.free-threshold',
+    law: const Law(
+      statement: 'An order of 5000 cents or more ships free; others pay 499.',
+      authority: 'shippingFee dartdoc',
+      limits: 'Non-negative totals only.',
+    ),
+    owns: const ['lib/shipping.dart#shippingFee'],
+    examples: const [0, 4999, 5000, 9000],
+    model: (total) => total < 5000 ? 499 : 0,
+    driver: (total, observe) => observe('fee', shippingFee(total)),
+    check: (total, observations, expected) =>
+        differs('fee', actual: observations.single.value, expected: expected) ??
+        pass,
+  );
+}

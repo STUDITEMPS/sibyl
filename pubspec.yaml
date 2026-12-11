@@ -1,0 +1,11 @@
+name: sibyl_workspace
+publish_to: none
+environment:
+  sdk: ^3.13.0
+workspace:
+  - packages/sibyl
+  - packages/sibyl_flutter
+  - packages/sibyl_gaps
+  - packages/sibyl_lints
+dev_dependencies:
+  lint: ^2.14.0

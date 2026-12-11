@@ -1,0 +1,16 @@
+name: sibyl_gaps
+description: Finds code that no sibyl law catches, with mutants built in.
+version: 0.1.0
+repository: https://github.com/STUDITEMPS/sibyl/tree/main/packages/sibyl_gaps
+issue_tracker: https://github.com/STUDITEMPS/sibyl/issues
+resolution: workspace
+environment:
+  sdk: ^3.13.0
+executables:
+  sibyl_gaps:
+dependencies:
+  analyzer: ^14.7.0
+  args: ^2.5.0
+  path: ^1.9.0
+dev_dependencies:
+  test: ^1.25.0
