@@ -1,5 +1,9 @@
 # sibyl_gaps
 
+[![pub package](https://img.shields.io/pub/v/sibyl_gaps.svg)](https://pub.dev/packages/sibyl_gaps)
+[![CI](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml/badge.svg)](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://github.com/STUDITEMPS/sibyl/blob/main/LICENSE)
+
 Finds the code that oracles own but no law catches. It reads the `owns:`
 lists of every `oracleProperty` and `oracleWidgetProperty` call under
 `test/`, makes mutants in the owned ranges (with mutators ported from
@@ -10,6 +14,12 @@ all in one start of the test runner: the owner tests twice on unchanged code
 first, then only the owner laws of each mutant, fail-fast, in a fresh
 isolate (or in the root isolate, with the baseline re-checked after each
 kill, for oracles that need the Flutter test binding).
+
+## Install
+
+```bash
+dart pub add dev:sibyl_gaps
+```
 
 ## Usage
 
@@ -45,4 +55,4 @@ sibyl_gaps: gap survived lib/cart.dart:L12 <mutatorName> '<original>' -> '<repla
 `'lib/x.dart#Name'` or `'lib/x.dart#Class.member'`. sibyl_gaps writes
 the owned files in place for the run and puts them back after it (and at the
 start of the next run, if one was killed). See the
-[root README](../../README.md) for the full output and the timings.
+[repository README](https://github.com/STUDITEMPS/sibyl#readme) for the full output and the timings.

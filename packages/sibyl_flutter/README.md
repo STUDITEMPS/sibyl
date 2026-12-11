@@ -1,6 +1,10 @@
 # sibyl_flutter
 
-Widget oracles for Flutter, built on `sibyl`. `oracleWidgetProperty` takes
+[![pub package](https://img.shields.io/pub/v/sibyl_flutter.svg)](https://pub.dev/packages/sibyl_flutter)
+[![CI](https://github.com/STUDITEMPS/sibyl/actions/workflows/sibyl_flutter.yaml/badge.svg)](https://github.com/STUDITEMPS/sibyl/actions/workflows/sibyl_flutter.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://github.com/STUDITEMPS/sibyl/blob/main/LICENSE)
+
+Widget oracles for Flutter, built on [`sibyl`](https://pub.dev/packages/sibyl). `oracleWidgetProperty` takes
 the same options as `oracleProperty`, with two differences: the driver gets
 the test's `WidgetTester`, and `generated` is a hegel `Generator`, run in
 `hegelFlutterWidgetTest`.
@@ -77,4 +81,4 @@ HEGEL_DATABASE=0 SIBYL_SEED=<n> flutter test test/oracle/count_stepper_oracle_te
 
 A calibration's `driver:` gets no `WidgetTester`; use `corrupt:` to derive
 wrong observations from a real widget run. See the
-[root README](../../README.md) for more.
+[repository README](https://github.com/STUDITEMPS/sibyl#readme) for more.

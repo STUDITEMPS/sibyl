@@ -1,5 +1,9 @@
 # sibyl_lints
 
+[![pub package](https://img.shields.io/pub/v/sibyl_lints.svg)](https://pub.dev/packages/sibyl_lints)
+[![CI](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml/badge.svg)](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://github.com/STUDITEMPS/sibyl/blob/main/LICENSE)
+
 An analyzer plugin with one rule, `pure_model`: oracle models and checks must
 be pure. It flags `DateTime.now`, `DateTime.timestamp`, `Random`, `Timer`,
 `Stopwatch` and `clock.now` written inline in the `model:` and `check:`
@@ -9,8 +13,8 @@ prefixes work and look-alikes from other libraries are not flagged.
 
 ## Usage
 
-Add it to the top-level `plugins:` section of the root
-`analysis_options.yaml` (plugins need Dart 3.10 or later; this one needs
+No `pub add` needed: the analysis server fetches the plugin. Add it to the
+top-level `plugins:` section of the root `analysis_options.yaml` (plugins need Dart 3.10 or later; this one needs
 3.13):
 
 ```yaml
