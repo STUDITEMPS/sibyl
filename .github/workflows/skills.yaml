@@ -2,10 +2,6 @@ name: skills
 
 on:
   pull_request:
-    paths:
-      - "skills/**"
-      - "tool/check_skills.sh"
-      - ".github/workflows/skills.yaml"
   push:
     branches: [main]
 

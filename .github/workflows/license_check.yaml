@@ -2,10 +2,6 @@ name: license_check
 
 on:
   pull_request:
-    paths:
-      - "pubspec.lock"
-      - "**/pubspec.yaml"
-      - ".github/workflows/license_check.yaml"
   push:
     branches: [main]
 
