@@ -1,5 +1,5 @@
 name: sibyl_flutter
-description: Widget oracles for Flutter, built on sibyl.
+description: Widget oracles for Flutter, built on sibyl. Holds a widget to a law over generated tap and input histories.
 version: 0.1.0
 repository: https://github.com/STUDITEMPS/sibyl/tree/main/packages/sibyl_flutter
 issue_tracker: https://github.com/STUDITEMPS/sibyl/issues

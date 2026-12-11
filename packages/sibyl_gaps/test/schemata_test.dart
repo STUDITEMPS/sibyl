@@ -766,6 +766,8 @@ void lazy(Map<String, int> m, int? x) {
         );
       }
     },
-    timeout: const Timeout(Duration(minutes: 2)),
+    // Two isolate compiles per mutant, for 300 and more mutants: seconds on
+    // a fast machine, minutes on a shared CI runner.
+    timeout: const Timeout(Duration(minutes: 10)),
   );
 }
