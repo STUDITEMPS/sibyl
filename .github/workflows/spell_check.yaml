@@ -16,4 +16,3 @@ jobs:
         **/*.yaml
         **/*.yml
         **/*.dart
-      runs_on: blacksmith-2vcpu-ubuntu-2404

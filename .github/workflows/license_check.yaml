@@ -14,4 +14,3 @@ jobs:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/license_check.yml@33d441b1f92ff046f1945309a204d9ed039e6fc9 # v2.1.0
     with:
       flutter_version_file: .fvmrc
-      runs_on: blacksmith-2vcpu-ubuntu-2404

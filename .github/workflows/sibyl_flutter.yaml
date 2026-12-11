@@ -15,5 +15,4 @@ jobs:
     with:
       working_directory: packages/sibyl_flutter
       flutter_version_file: .fvmrc
-      runs_on: blacksmith-2vcpu-ubuntu-2404
       timeout_minutes: 30
