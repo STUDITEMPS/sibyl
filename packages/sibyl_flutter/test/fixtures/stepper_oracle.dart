@@ -2,7 +2,6 @@
 // `flutter test <this file> --reporter json`.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/sibyl.dart';
 import 'package:sibyl_flutter/sibyl_flutter.dart';
 

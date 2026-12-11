@@ -1,7 +1,6 @@
 // Meta-test fixture: a passing generated widget campaign that prints every
 // history it draws. Run by widget_property_test.dart to show SIBYL_SEED
 // reaches hegel.
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/sibyl.dart';
 import 'package:sibyl_flutter/sibyl_flutter.dart';
 

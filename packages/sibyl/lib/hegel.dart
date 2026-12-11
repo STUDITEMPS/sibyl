@@ -1,6 +1,8 @@
 /// The hegel engine for sibyl's generated campaigns.
 ///
-/// This is the only sibyl library that imports `package:hegeltest`.
+/// This is the only sibyl library that imports `package:hegeltest`. It
+/// re-exports hegel's generators, so an oracle file needs no direct
+/// `hegeltest` dependency: sibyl pins the hegel version it was built against.
 library;
 
 import 'dart:async';
@@ -11,6 +13,8 @@ import 'package:meta/meta.dart';
 import 'package:sibyl/src/history_source.dart';
 import 'package:test/test.dart';
 import 'package:test_api/hooks.dart';
+
+export 'package:hegeltest/generators.dart';
 
 /// Histories drawn from [generator] by hegel, shrunk by hegel on failure.
 ///

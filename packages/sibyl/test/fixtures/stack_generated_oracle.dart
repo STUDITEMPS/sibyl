@@ -1,6 +1,5 @@
 // Meta-test fixture: the stack law with no examples, only a generated
 // campaign. Run by hegel_engine_test.dart.
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/hegel.dart';
 import 'package:sibyl/sibyl.dart';
 

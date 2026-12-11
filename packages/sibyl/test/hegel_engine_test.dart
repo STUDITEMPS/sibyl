@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ffi' show Abi;
 
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/hegel.dart';
 import 'package:sibyl/runner.dart';
 import 'package:sibyl/sibyl.dart';

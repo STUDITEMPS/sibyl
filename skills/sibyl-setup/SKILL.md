@@ -1,6 +1,6 @@
 ---
 name: sibyl-setup
-description: Finish setting up a Dart or Flutter repository for sibyl oracles. Add the dev dependencies (sibyl, sibyl_flutter, hegeltest, sibyl_gaps), turn on the pure_model lint in analysis_options.yaml, write the agent instructions block into AGENTS.md or CLAUDE.md, make the sibyl skills findable by coding agents, and run the first oracle through sibyl_gaps. Use when the developer wants to keep the work of a first session (a commit, or a pull request), when a repository adopts sibyl, or when it upgrades sibyl. Its install and file-placement sections also cover the minimal setup that a first session needs.
+description: Finish setting up a Dart or Flutter repository for sibyl oracles. Add the dev dependencies (sibyl, sibyl_flutter, sibyl_gaps), turn on the pure_model lint in analysis_options.yaml, write the agent instructions block into AGENTS.md or CLAUDE.md, make the sibyl skills findable by coding agents, and run the first oracle through sibyl_gaps. Use when the developer wants to keep the work of a first session (a commit, or a pull request), when a repository adopts sibyl, or when it upgrades sibyl. Its install and file-placement sections also cover the minimal setup that a first session needs.
 ---
 
 # Finish setting up a repository for sibyl
@@ -30,11 +30,11 @@ Find out, and tell the developer:
 Add the dev dependencies of the package chosen in step 1. Tell the developer the exact versions installed.
 
 ```sh
-dart pub add dev:sibyl dev:sibyl_gaps dev:hegeltest:0.12.0
-flutter pub add dev:sibyl dev:sibyl_flutter dev:sibyl_gaps dev:hegeltest:0.12.0   # Flutter
+dart pub add dev:sibyl dev:sibyl_gaps
+flutter pub add dev:sibyl dev:sibyl_flutter dev:sibyl_gaps   # Flutter
 ```
 
-- Pin `hegeltest` to exactly `0.12.0`, with no caret. sibyl pins it, because hegel's failure replay is bound to the version. Oracle files import its generators (`package:hegeltest/hegeltest.dart`).
+- Do not add `hegeltest`. sibyl brings it, pinned exactly because hegel's failure replay is bound to the version. Oracle files import hegel's generators from `package:sibyl/hegel.dart`, or from `package:sibyl_flutter/sibyl_flutter.dart` in a widget oracle. A direct `hegeltest` dependency the repository already has must match sibyl's pin.
 - `sibyl_gaps` brings `analyzer`. If that conflicts with the package's own constraints, leave `sibyl_gaps` out, and run the gap check from a sibyl checkout instead (step 7).
 - hegel keeps a failure database in `.hegel/`, and git-ignores it itself. Nothing to add to `.gitignore`.
 
@@ -150,7 +150,7 @@ Now fill in the placeholders in the instruction block: the test command, the ora
 
 Tell the developer:
 
-- what was installed (each sibyl package's version or ref, hegeltest) and where configuration changed
+- what was installed (each sibyl package's version) and where configuration changed
 - which skills were installed, and where
 - the first oracle's law and its result
 - the gap check's count line, and every gap left, grouped as:
