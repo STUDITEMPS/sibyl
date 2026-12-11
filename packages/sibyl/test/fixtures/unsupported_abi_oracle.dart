@@ -2,7 +2,6 @@
 // Run by hegel_engine_test.dart.
 import 'dart:ffi' show Abi;
 
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/hegel.dart';
 import 'package:sibyl/sibyl.dart';
 

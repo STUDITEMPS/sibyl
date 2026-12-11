@@ -4,9 +4,9 @@ Open this file when one of these happens. Each entry says what to do, and what t
 
 ## Installs
 
-**pub refuses `--dev` with a descriptor.** `dart pub add --dev 'sibyl:{...}'` fails with "--dev, --path, --sdk, --git-url, --git-path and --git-ref cannot be combined with a descriptor". Put `dev:` before each package instead: `dart pub add 'dev:sibyl:{...}' dev:hegeltest:0.12.0`.
+**pub refuses `--dev` with a descriptor.** `dart pub add --dev 'sibyl:{...}'` fails with "--dev, --path, --sdk, --git-url, --git-path and --git-ref cannot be combined with a descriptor". Put `dev:` before each package instead: `dart pub add 'dev:sibyl:{...}'`.
 
-**Version solving fails on `hegeltest`.** sibyl pins `hegeltest: 0.12.0` exactly, because hegel's failure replay is bound to the version. Add `hegeltest: 0.12.0` with no caret. If the repository already depends on another hegeltest, that is the developer's decision: tell them that sibyl needs exactly 0.12.0, and do not change their version until they agree.
+**Version solving fails on `hegeltest`.** sibyl pins hegeltest exactly, because hegel's failure replay is bound to the version, and brings it as its own dependency. This only fails when the repository already depends on a different hegeltest. That is the developer's decision: tell them which version sibyl pins (its `pubspec.yaml`), and do not change their version until they agree.
 
 **Version solving fails on `test`, `analyzer` or `meta`.** Show the conflict in a line or two, say which package holds the other constraint, and ask before you change anything but the dev dependencies the oracle needs. `sibyl_gaps` brings `analyzer`; if only it conflicts, run the gap check from a checkout of the sibyl repository instead (`cd <sibyl>/packages/sibyl_gaps && dart run sibyl_gaps --package <abs path of the package>`), and leave it out of the package's dev dependencies.
 

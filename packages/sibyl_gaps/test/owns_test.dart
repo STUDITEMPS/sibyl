@@ -173,7 +173,7 @@ void main() {
         'fixture', () {
       expect(found('../sibyl_flutter/test/fixtures/stepper_oracle.dart'), (
         'stepper.clamp',
-        53,
+        52,
         'test/fixtures/stepper_widget.dart#CountStepper',
       ));
     });

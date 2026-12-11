@@ -12,11 +12,11 @@ sibyl brings the TanStack Oracles method to Dart and Flutter: a law, histories t
 After the developer replies to your first message (step 1), add what an oracle needs to run, as dev dependencies of the package you explore:
 
 ```sh
-dart pub add dev:sibyl dev:hegeltest:0.12.0          # pure Dart
-flutter pub add dev:sibyl dev:sibyl_flutter dev:hegeltest:0.12.0   # Flutter widgets too
+dart pub add dev:sibyl                       # pure Dart
+flutter pub add dev:sibyl dev:sibyl_flutter   # Flutter widgets too
 ```
 
-Keep `hegeltest` pinned to exactly `0.12.0`: sibyl pins it, and hegel's failure replay is version-bound. If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
+Do not add `hegeltest`: sibyl brings it, pinned exactly because hegel's failure replay is version-bound, and oracle files take hegel's generators from `package:sibyl/hegel.dart` (or `package:sibyl_flutter/sibyl_flutter.dart`). If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
 
 ## First session, or a later one
 
@@ -101,7 +101,7 @@ Between those points, keep working, and keep telling them what you are doing.
 
 Until the developer wants to keep the work and finish setting up the repository, change only these:
 
-- the minimal dev dependencies an oracle needs to run: `sibyl` and `hegeltest: 0.12.0` (plus `sibyl_flutter` for widget oracles), when `pubspec.yaml` does not list them; and `sibyl_gaps` once you run the gap check
+- the minimal dev dependencies an oracle needs to run: `sibyl` (plus `sibyl_flutter` for widget oracles), when `pubspec.yaml` does not list them; and `sibyl_gaps` once you run the gap check
 - oracle files under `test/`, with their prose
 - the feedback log, `sibyl-feedback.md`, only if the developer agrees to keep one
 - the smallest production fix for a bug the developer confirmed, after the oracle fails on it (see step 5)
@@ -117,7 +117,7 @@ sibyl is young, and its maintainers want to know where this session was rough. W
 (first session) Your first message ends your first turn, whether or not the developer named an area. Send it as soon as you have read this skill and glanced at the repository's README and `pubspec.yaml`, and before you install anything, read the code, the tests, or the other skills, or run a probe. The developer should see what is about to happen right away. Write it for this repository, in plain words, in your own sentences, in a short paragraph and a short list:
 
 - what you will do: look around their code, try the behaviors that matter most by calling the real code with chosen inputs, and then write an oracle for the rules you agree on, which checks those rules over many generated inputs and holds them for every later change
-- what you will add to the repository: the dev dependencies it needs (`sibyl` and `hegeltest`, plus `sibyl_flutter` for widgets), one oracle file under `test/`, and production changes only for bugs they confirm
+- what you will add to the repository: the dev dependencies it needs (`sibyl`, plus `sibyl_flutter` for widgets), one oracle file under `test/`, and production changes only for bugs they confirm
 - the milestones (see "Your goal"), and your rough estimate, from the size of the code, of how long the first oracle will take
 - that it all runs on their machine, and nothing is published or committed unless they ask
 

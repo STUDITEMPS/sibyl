@@ -1,6 +1,5 @@
 // Meta-test fixture: a passing generated campaign that prints every history
 // it draws. Run by hegel_engine_test.dart to show SIBYL_SEED reaches hegel.
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/hegel.dart';
 import 'package:sibyl/sibyl.dart';
 

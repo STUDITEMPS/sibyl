@@ -17,10 +17,11 @@ catches.
 
 ## Quickstart
 
-Add sibyl, and hegel pinned to exactly `0.12.0`, as dev dependencies:
+Add sibyl as a dev dependency. It brings hegel, pinned to the exact version
+sibyl is tested against, and re-exports hegel's generators:
 
 ```bash
-dart pub add dev:sibyl dev:hegeltest:0.12.0
+dart pub add dev:sibyl
 ```
 
 An oracle file lives under `test/` and ends in `_test.dart`. This one holds a
@@ -31,7 +32,6 @@ leaves the stack unchanged"):
 // test/oracle/bounded_stack_oracle_test.dart
 import 'package:sibyl/sibyl.dart';
 import 'package:sibyl/hegel.dart';
-import 'package:hegeltest/hegeltest.dart';
 import 'package:my_package/bounded_stack.dart';
 
 /// A history: `'push <n>'` or `'pop'`, in order.
@@ -283,7 +283,7 @@ This repository dogfoods it with `path: packages/sibyl_lints`.
 | Import | What it gives you |
 |---|---|
 | `package:sibyl/sibyl.dart` | `oracleProperty`, `Law`, `Observation`, `Observe`, `Verdict`, `Pass`, `pass`, `Violation`, `differs`, `Calibration`, `HistorySource`, `OracleViolation`, `OracleError` |
-| `package:sibyl/hegel.dart` | `hegelHistories(generator)`, the hegel `HistorySource`; `hegelUnsupportedReason`, `registerHegelCampaign`. The only library that imports hegeltest |
+| `package:sibyl/hegel.dart` | `hegelHistories(generator)`, the hegel `HistorySource`; `hegelUnsupportedReason`, `registerHegelCampaign`, and hegel's generators (`integers`, `lists`, `oneOf`, …), re-exported. The only library that imports hegeltest |
 | `package:sibyl/runner.dart` | The seam for engines and `sibyl_flutter`: `Oracle`, `judge`, `registerUnits`, `campaignBody`, `campaignSeed`, `replayLine` and friends |
 | `package:sibyl_flutter/sibyl_flutter.dart` | `oracleWidgetProperty`: the same options, a `WidgetTester` driver, and a hegel `Generator` as `generated` |
 | `package:sibyl_gaps/sibyl_gaps.dart` | The gap finder as a library (`gapsMain`, `findGaps`, `scanOwns`, `classify`, ...); the `sibyl_gaps` executable wraps `gapsMain` |

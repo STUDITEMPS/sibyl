@@ -8,7 +8,7 @@ the test's `WidgetTester`, and `generated` is a hegel `Generator`, run in
 ## Install
 
 ```bash
-flutter pub add dev:sibyl dev:sibyl_flutter dev:hegeltest:0.12.0
+flutter pub add dev:sibyl dev:sibyl_flutter
 ```
 
 ## Usage
@@ -19,7 +19,6 @@ import 'package:sibyl/sibyl.dart';
 import 'package:sibyl_flutter/sibyl_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hegeltest/hegeltest.dart';
 import 'package:my_app/count_stepper.dart';
 
 void main() {

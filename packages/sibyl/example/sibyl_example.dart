@@ -1,7 +1,6 @@
 // An oracle for a bounded stack. Run it with:
 //
 //   dart test example/sibyl_example.dart
-import 'package:hegeltest/hegeltest.dart';
 import 'package:sibyl/hegel.dart';
 import 'package:sibyl/sibyl.dart';
 

@@ -8,12 +8,13 @@ records observations, and a **check** returns a verdict.
 
 ## Install
 
-Add it with hegel pinned to exactly `0.12.0`; hegel's failure replay is bound
-to the version:
-
 ```bash
-dart pub add dev:sibyl dev:hegeltest:0.12.0
+dart pub add dev:sibyl
 ```
+
+sibyl brings hegel, pinned exactly because hegel's failure replay is bound
+to its version, and `package:sibyl/hegel.dart` re-exports hegel's generators.
+You do not add `hegeltest` yourself.
 
 ## Usage
 
@@ -21,7 +22,6 @@ dart pub add dev:sibyl dev:hegeltest:0.12.0
 // test/oracle/cart_total_oracle_test.dart
 import 'package:sibyl/sibyl.dart';
 import 'package:sibyl/hegel.dart';
-import 'package:hegeltest/hegeltest.dart';
 import 'package:shop/cart.dart';
 
 void main() {
