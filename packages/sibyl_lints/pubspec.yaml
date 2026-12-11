@@ -1,5 +1,5 @@
 name: sibyl_lints
-description: Analyzer plugin with sibyl rules (pure_model).
+description: An analyzer plugin for sibyl oracles. Its pure_model rule flags clocks, randomness and timers in oracle models and checks.
 version: 0.1.0
 repository: https://github.com/STUDITEMPS/sibyl/tree/main/packages/sibyl_lints
 issue_tracker: https://github.com/STUDITEMPS/sibyl/issues
