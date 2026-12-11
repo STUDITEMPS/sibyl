@@ -10,4 +10,4 @@ permissions:
 jobs:
   semantic_pull_request:
     # VGV pins this workflow to ubuntu-latest; it has no runs_on input.
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@v2.1.0
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@33d441b1f92ff046f1945309a204d9ed039e6fc9 # v2.1.0

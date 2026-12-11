@@ -1,0 +1,38 @@
+version: 2
+
+updates:
+  - package-ecosystem: "pub"
+    directories:
+      - "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    # Pull request titles must pass the semantic pull request check.
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      pub-dependencies:
+        patterns:
+          - "*"
+
+  # Actions are pinned to commit SHAs (with a version comment); Dependabot keeps both in sync.
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    # Only propose releases that have been out for at least 14 days
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
