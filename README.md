@@ -1,5 +1,9 @@
 # sibyl
 
+[![pub package](https://img.shields.io/pub/v/sibyl.svg)](https://pub.dev/packages/sibyl)
+[![CI](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml/badge.svg)](https://github.com/STUDITEMPS/sibyl/actions/workflows/dart_packages.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
+
 sibyl brings the method of [TanStack Oracles](https://tanstack.com/blog/introducing-tanstack-oracles)
 to Dart and Flutter. A behaviour rule becomes a **law**. Histories exercise the
 law, an independent **model** predicts the outcome, a **driver** runs production
@@ -7,13 +11,22 @@ and records observations, and a **check** returns a verdict. A **gap finder**
 then mutates the code each oracle owns and reports every change that no law
 catches.
 
+- **Laws, not examples.** hegel generates histories for each law and shrinks
+  every failure to the smallest one.
+- **Failures you can rerun.** Every campaign prints its seed and a one-line
+  replay command.
+- **Checks that are checked.** Calibrations prove a check rejects a wrong
+  answer for the right reason.
+- **Gaps made visible.** `sibyl_gaps` lists every change to owned code that no
+  law catches, in seconds rather than minutes.
+
 | Package | Contents |
 |---|---|
-| `packages/sibyl` | Laws, verdicts, `oracleProperty`, calibration, the `HistorySource` engine interface and the hegel adapter |
-| `packages/sibyl_flutter` | `oracleWidgetProperty` for widget oracles |
-| `packages/sibyl_gaps` | The gap-finder CLI: mutants of owned code, built in and judged in one test run |
-| `packages/sibyl_lints` | An analyzer plugin with the `pure_model` rule |
-| `skills/` | Agent skills: explore, design, setup, review, evaluate-review |
+| [`sibyl`](https://pub.dev/packages/sibyl) | Laws, verdicts, `oracleProperty`, calibration, the `HistorySource` engine interface and the hegel adapter |
+| [`sibyl_flutter`](https://pub.dev/packages/sibyl_flutter) | `oracleWidgetProperty` for widget oracles |
+| [`sibyl_gaps`](https://pub.dev/packages/sibyl_gaps) | The gap-finder CLI: mutants of owned code, built in and judged in one test run |
+| [`sibyl_lints`](https://pub.dev/packages/sibyl_lints) | An analyzer plugin with the `pure_model` rule |
+| [`skills/`](skills) | Agent skills: explore, design, setup, review, evaluate-review |
 
 ## Quickstart
 
@@ -278,28 +291,6 @@ plugins:
 
 This repository dogfoods it with `path: packages/sibyl_lints`.
 
-## Libraries
-
-| Import | What it gives you |
-|---|---|
-| `package:sibyl/sibyl.dart` | `oracleProperty`, `Law`, `Observation`, `Observe`, `Verdict`, `Pass`, `pass`, `Violation`, `differs`, `Calibration`, `HistorySource`, `OracleViolation`, `OracleError` |
-| `package:sibyl/hegel.dart` | `hegelHistories(generator)`, the hegel `HistorySource`; `hegelUnsupportedReason`, `registerHegelCampaign`, and hegel's generators (`integers`, `lists`, `oneOf`, …), re-exported. The only library that imports hegeltest |
-| `package:sibyl/runner.dart` | The seam for engines and `sibyl_flutter`: `Oracle`, `judge`, `registerUnits`, `campaignBody`, `campaignSeed`, `replayLine` and friends |
-| `package:sibyl_flutter/sibyl_flutter.dart` | `oracleWidgetProperty`: the same options, a `WidgetTester` driver, and a hegel `Generator` as `generated` |
-| `package:sibyl_gaps/sibyl_gaps.dart` | The gap finder as a library (`gapsMain`, `findGaps`, `scanOwns`, `classify`, ...); the `sibyl_gaps` executable wraps `gapsMain` |
-| `package:sibyl_lints/main.dart` | The analyzer plugin entry point (`plugin`) with the `pure_model` rule |
-
-Each package has a README with a minimal example.
-
-## Development
-
-The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
-
-```bash
-./tool/check.sh       # hermetic gate: pub get, format, analyze, all package tests, skills
-./tool/lint_smoke.sh  # proves the sibyl_lints plugin loads through analysis_options.yaml
-```
-
 ## Agent skills
 
 `skills/` holds five agent skills, ported from upstream's `oracles-*` skills
@@ -316,6 +307,39 @@ with the tooling swapped to Dart (pub, hegel, sibyl_gaps, analyzer plugins):
 Install them with `npx skills add STUDITEMPS/sibyl` (or `npx skills add <path to
 this checkout>`), or copy a `skills/<name>/` directory into `.claude/skills/` or
 `.agents/skills/`.
+
+## Libraries
+
+| Import | What it gives you |
+|---|---|
+| `package:sibyl/sibyl.dart` | `oracleProperty`, `Law`, `Observation`, `Observe`, `Verdict`, `Pass`, `pass`, `Violation`, `differs`, `Calibration`, `HistorySource`, `OracleViolation`, `OracleError` |
+| `package:sibyl/hegel.dart` | `hegelHistories(generator)`, the hegel `HistorySource`; `hegelUnsupportedReason`, `registerHegelCampaign`, and hegel's generators (`integers`, `lists`, `oneOf`, …), re-exported. The only library that imports hegeltest |
+| `package:sibyl/runner.dart` | The seam for engines and `sibyl_flutter`: `Oracle`, `judge`, `registerUnits`, `campaignBody`, `campaignSeed`, `replayLine` and friends |
+| `package:sibyl_flutter/sibyl_flutter.dart` | `oracleWidgetProperty`: the same options, a `WidgetTester` driver, and a hegel `Generator` as `generated` |
+| `package:sibyl_gaps/sibyl_gaps.dart` | The gap finder as a library (`gapsMain`, `findGaps`, `scanOwns`, `classify`, ...); the `sibyl_gaps` executable wraps `gapsMain` |
+| `package:sibyl_lints/main.dart` | The analyzer plugin entry point (`plugin`) with the `pure_model` rule |
+
+Each package has a README with a minimal example.
+
+## Project state
+
+0.1.0 is the first release: the API may still change before 1.0. sibyl runs
+on the Dart VM, and hegel's native library covers macOS arm64, Linux x64 and
+arm64, and Windows x64 and arm64; elsewhere generated campaigns are skipped
+with a reason while examples and calibrations still run. What is not ported
+yet is listed under [Deferred concepts](#deferred-concepts).
+
+## Contributing
+
+Issues and pull requests are welcome; pull request titles follow
+[Conventional Commits](https://www.conventionalcommits.org).
+
+The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
+
+```bash
+./tool/check.sh       # hermetic gate: pub get, format, analyze, all package tests, skills
+./tool/lint_smoke.sh  # proves the sibyl_lints plugin loads through analysis_options.yaml
+```
 
 ## Upstream pin
 
