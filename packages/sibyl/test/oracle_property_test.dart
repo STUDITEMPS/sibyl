@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:sibyl/runner.dart';
 import 'package:sibyl/sibyl.dart';
 import 'package:test/test.dart';
@@ -124,6 +126,21 @@ void main() {
   });
 
   group('checkHistory', () {
+    test('ignores a driver observation after its history was judged', () async {
+      late Observe lateObserve;
+      final oracle = echoOracle(
+        driver: (history, observe) {
+          observe('echo', history);
+          lateObserve = observe;
+        },
+      );
+      final result = await judge(oracle, 4);
+      lateObserve('late', 0);
+      expect(result.observations.map((observation) => observation.checkpoint), [
+        'echo',
+      ]);
+    });
+
     test('passes silently when the law holds', () async {
       await checkHistory(echoOracle(), 1);
     });
@@ -146,7 +163,7 @@ void main() {
       expect(
         message,
         contains(
-          'replay: dart test test/oracle_property_test.dart --plain-name '
+          'replay: dart run sibyl:replay dart test/oracle_property_test.dart '
           "'checkHistory throws an OracleViolation that carries everything'",
         ),
       );
@@ -166,15 +183,19 @@ void main() {
       );
       expect(
         replayLine(oracle, seed: 42),
-        "SIBYL_SEED=42 flutter test 'test/a b.dart' --plain-name "
-        "'replayLine adds the seed and the runner, and quotes the name'",
+        "dart run sibyl:replay flutter 'test/a b.dart' "
+        "'replayLine adds the seed and the runner, and quotes the name' 42",
       );
     });
 
     test("escapes a ' in the test name", () {
       expect(
         replayLine(echoOracle()),
-        contains(r"--plain-name 'replayLine escapes a '\'' in"),
+        contains(
+          Platform.isWindows
+              ? "'replayLine escapes a '' in"
+              : r"'replayLine escapes a '\'' in",
+        ),
       );
     });
   });
@@ -262,8 +283,7 @@ void main() {
       expect(
         message,
         contains(
-          'replay: dart test test/fixtures/stack_oracle.dart '
-          "--plain-name '$planted'",
+          "replay: dart run sibyl:replay dart test/fixtures/stack_oracle.dart '$planted'",
         ),
       );
     });
@@ -273,12 +293,18 @@ void main() {
     });
 
     test('the replay line reruns only the planted-bug example', () async {
-      final replayed = await runFixture(
+      final replayed = await runReplay(
         'test/fixtures/stack_oracle.dart',
-        args: ['--plain-name', planted],
+        planted,
       );
-      expect(replayed.keys, [planted]);
-      expect(replayed[planted]!.errors.single, contains('OracleViolation'));
+      expect(replayed.exitCode, 1);
+      expect(replayed.stderr, contains('OracleViolation'));
+      final miss = await runReplay(
+        'test/fixtures/stack_oracle.dart',
+        planted.substring(0, planted.length - 1),
+      );
+      expect(miss.exitCode, 79);
+      expect(miss.stderr, contains('never ran'));
     });
   });
 

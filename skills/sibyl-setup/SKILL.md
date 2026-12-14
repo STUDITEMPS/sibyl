@@ -109,15 +109,15 @@ In an oracle file, only `oracleProperty` and `oracleWidgetProperty` register tes
 
 ## 7. Run the gap check
 
-First run the oracles themselves: `dart test test/oracle/` (or `flutter test test/oracle/`). Each property prints its generated campaign's seed and replay line once (`sibyl: law '<id>' generated campaign, seed <n>; replay: SIBYL_SEED=<n> dart test <suite> --plain-name '<id> generated'`). A failure prints an `OracleViolation` with the same replay line; replay it with `HEGEL_DATABASE=0` so hegel's failure database does not decide the history. Ignore hegel's own hint to "add reproduce: to your hegelTest() call": it does not apply to sibyl.
+First run the oracles themselves: `dart test test/oracle/` (or `flutter test test/oracle/`). Each property prints its generated campaign's seed and replay line once (`sibyl: law '<id>' generated campaign, seed <n>; replay: dart run sibyl:replay dart <suite> '<id> generated' <seed>`). A failure prints an `OracleViolation` with the same replay line; copy it from the output and run it from the package root. The command disables hegel’s failure database for seeded replays. Ignore hegel's own hint to "add reproduce: to your hegelTest() call": it does not apply to sibyl.
 
 Then run the gap check on the owned source, from the package root:
 
 ```sh
-dart run sibyl_gaps --package . [--only lib/<owned file>.dart] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package . [--only lib/<owned file>.dart] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
-- `--only` mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file.
+- `--only` mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file. After strengthening its laws, use `--gaps-of <report dir>` to judge just the earlier report’s surviving mutants, then run a full check.
 - `--out` keeps the reports where you say; by default they go to a fresh temp directory, printed at the end. Nothing is written into the repository.
 - `--flutter-root` names the Flutter SDK of a Flutter package when neither `FLUTTER_ROOT` nor the Dart that runs the command (`<flutter>/bin/cache/dart-sdk/bin/dart`) tells it.
 - Without `sibyl_gaps` as a dev dependency, run it from a sibyl checkout: `cd <sibyl>/packages/sibyl_gaps && dart run sibyl_gaps --package <abs path of the package>`.
@@ -136,7 +136,7 @@ Other agents may run the gap check on the same machine at the same time, so neve
 
 Read the output and the exit code:
 
-- **Exit 0:** completed, no owned survivors. **Exit 1:** owned survivors remain; each is a line `sibyl_gaps: gap survived lib/x.dart:L12 <mutator> '<original>' -> '<replacement>' owners=<id>[,<id>]`, followed by its directive. **Exit 2:** refused: `sibyl_gaps: refused: <cause>` and one `fix: <directive>`; do what the `fix:` line says, then run again. **Exit 3:** `sibyl_gaps: internal error: ...`, a bug in sibyl_gaps: report it with the output, and do not change the oracle to get around it.
+- **Exit 0:** completed, no owned survivors. **Exit 1:** owned survivors remain; each is a line `sibyl_gaps: gap survived lib/x.dart:L12:C5 <mutator> '<original>' -> '<replacement>' owners=<id>[,<id>]`, followed by its directive. **Exit 2:** refused: `sibyl_gaps: refused: <cause>` and one `fix: <directive>`; do what the `fix:` line says, then run again. **Exit 3:** `sibyl_gaps: internal error: ...`, a bug in sibyl_gaps: report it with the output, and do not change the oracle to get around it.
 - The other lines are not failures, and none is a kill: `outside-owned` (a survivor in an owned file outside every owned range: info), `indeterminate ... (Timeout)` (neither killed nor survived), `warning: unowned <file>` (a `lib/` file no oracle owns), and `warning: <id> owns nothing`. The last line before the exit gives the counts: gaps, outside-owned, indeterminate, compile-error, killed, unowned files.
 - The reports are `<out>/summary.md`, `<out>/gaps.json`, `<out>/plan.json`, and `<out>/mutation.json` (every mutant with its status, in the mutation-testing-elements report format).
 - A survivor cannot be credited to one law: it is listed with every oracle that owns its line.

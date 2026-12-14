@@ -14,7 +14,10 @@ void main() {
     );
     expect(
       replayLine(oracle, seed: 7),
-      startsWith('SIBYL_SEED=7 flutter test test/echo_test.dart '),
+      allOf(
+        startsWith('dart run sibyl:replay flutter test/echo_test.dart '),
+        endsWith("' 7"),
+      ),
     );
   });
 }

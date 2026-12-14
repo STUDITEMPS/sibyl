@@ -85,11 +85,11 @@ OracleViolation: law 'stack.capacity' violated at checkpoint 'throws'
   expected: ('throws', 'StateError: Bad state: full')
   history: ['push 0', 'push 0', 'push 0', 'push 0']
   observations: [push: [0], push: [0, 0], push: [0, 0, 0], push: [0, 0, 0]]
-  replay: SIBYL_SEED=7 dart test test/oracle/stack_oracle_test.dart --plain-name 'stack.capacity generated'
+  replay: dart run sibyl:replay dart test/oracle/stack_oracle_test.dart 'stack.capacity generated' 7
 ```
 
-The replay line reruns exactly this campaign. Add `HEGEL_DATABASE=0` to
-ignore hegel's saved failures and let the seed alone decide.
+The replay command verifies that this exact campaign ran. It disables
+hegel's failure database so the seed determines the histories.
 
 ## Why oracles?
 

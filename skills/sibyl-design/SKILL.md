@@ -225,7 +225,7 @@ For a defect fix, do not change production before step 1. A later run does not m
 Run the gap check on the owned code (`dart run sibyl_gaps --package . [--only lib/<file>.dart]`; `sibyl-setup` step 7 has the details), then work from its report. Exit 0: no owned survivors. Exit 1: owned survivors remain. Exit 2 is a refusal: do what its `fix:` line says. Exit 3 is an internal error, a bug in sibyl_gaps: report it with its stderr, and do not change the oracle. Each gap prints one line and one directive:
 
 ```text
-sibyl_gaps: gap survived lib/shipping.dart:L5 <mutatorName> '<original>' -> '<replacement>' owners=shipping.free-threshold
+sibyl_gaps: gap survived lib/shipping.dart:L5:C13 <mutatorName> '<original>' -> '<replacement>' owners=shipping.free-threshold
   Add a history that reaches line 5 and an observation the change alters, then make law `shipping.free-threshold` reject it — or delete the code if it is dead.
 ```
 

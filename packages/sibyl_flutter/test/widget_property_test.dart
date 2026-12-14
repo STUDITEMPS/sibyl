@@ -186,10 +186,10 @@ void main() {
         matches(
           RegExp(
             r"^sibyl: law 'stepper.clamp' generated campaign, seed \d+; "
-            r'replay: SIBYL_SEED=\d+ flutter test '
-            "test/fixtures/stepper_oracle.dart --plain-name '"
+            'replay: dart run sibyl:replay flutter '
+            "test/fixtures/stepper_oracle.dart '"
             '$campaignName'
-            r"'$",
+            r"' \d+$",
           ),
         ),
       );
@@ -198,23 +198,29 @@ void main() {
       final seed = RegExp(r'seed (\d+);').firstMatch(campaign.prints.first)![1];
       expect(
         violationOf(campaign).replaceAll('\n', ' '),
-        contains('replay: SIBYL_SEED=$seed flutter test '),
+        contains("'$campaignName' $seed"),
       );
     });
 
-    test('the replay line reproduces with HEGEL_DATABASE=0', () async {
+    test('the replay command reproduces the failure from its seed', () async {
       final replay = RegExp(
-        r"replay: SIBYL_SEED=(\d+) flutter test (\S+) --plain-name '(.*)'$",
+        r"replay: dart run sibyl:replay flutter (\S+) '(.*)' (\d+)$",
       ).firstMatch(campaign.prints.first)!;
-      final replayed = await runFixture(
+      final replayed = await runReplay(
+        replay[1]!,
         replay[2]!,
-        args: ['--plain-name', replay[3]!],
-        environment: {'SIBYL_SEED': replay[1]!, 'HEGEL_DATABASE': '0'},
+        seed: replay[3],
+        flutter: true,
       );
-      expect(replayed.keys, [campaignName]);
-      final again = replayed[campaignName]!;
-      expect(again.result, 'error');
-      expect(historyOf(violationOf(again)), historyOf(violationOf(campaign)));
+      expect(
+        replayed.exitCode,
+        1,
+        reason: '${replayed.stdout}\n${replayed.stderr}',
+      );
+      expect(
+        historyOf(replayed.stdout as String),
+        historyOf(violationOf(campaign)),
+      );
     });
   });
 

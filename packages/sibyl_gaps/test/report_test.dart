@@ -45,13 +45,13 @@ void main() {
     expect(
       [for (final m in mutants) (m.place, m.column, m.mutatorName, m.status)],
       [
-        ('lib/stack.dart:L10', 23, 'EqualityOperator', 'Survived'),
-        ('lib/stack.dart:L11', 7, 'RemoveCall', 'Killed'),
-        ('lib/stack.dart:L13', 5, 'RemoveCall', 'Timeout'),
-        ('lib/stack.dart:L16', 13, 'BlockStatement', 'CompileError'),
-        ('lib/stack.dart:L20', 36, 'EqualityOperator', 'Survived'),
-        ('lib/fifo.dart:L4', 26, 'RemoveCall', 'Killed'),
-        ('lib/fifo.dart:L6', 33, 'NumberLiteral', 'Survived'),
+        ('lib/stack.dart:L10:C23', 23, 'EqualityOperator', 'Survived'),
+        ('lib/stack.dart:L11:C7', 7, 'RemoveCall', 'Killed'),
+        ('lib/stack.dart:L13:C5', 5, 'RemoveCall', 'Timeout'),
+        ('lib/stack.dart:L16:C13', 13, 'BlockStatement', 'CompileError'),
+        ('lib/stack.dart:L20:C36', 36, 'EqualityOperator', 'Survived'),
+        ('lib/fifo.dart:L4:C26', 26, 'RemoveCall', 'Killed'),
+        ('lib/fifo.dart:L6:C33', 33, 'NumberLiteral', 'Survived'),
       ],
     );
   });
@@ -59,17 +59,17 @@ void main() {
   group('classify', () {
     test('a survivor inside an owned range is a gap of every owner', () {
       expect(report.gaps.map((g) => (g.mutant.place, g.owners.join(','))), [
-        ('lib/stack.dart:L10', 'push'),
-        ('lib/fifo.dart:L6', 'fifo-length,fifo-order'),
+        ('lib/stack.dart:L10:C23', 'push'),
+        ('lib/fifo.dart:L6:C33', 'fifo-length,fifo-order'),
       ]);
     });
 
     test('a survivor outside every owned range is outside-owned', () {
-      expect(places(report.outsideOwned), ['lib/stack.dart:L20']);
+      expect(places(report.outsideOwned), ['lib/stack.dart:L20:C36']);
     });
 
     test('a Timeout is indeterminate, even inside an owned range', () {
-      expect(places(report.indeterminate), ['lib/stack.dart:L13']);
+      expect(places(report.indeterminate), ['lib/stack.dart:L13:C5']);
     });
 
     test('a CompileError is counted only; Killed is counted', () {
@@ -84,7 +84,9 @@ void main() {
     test('a report file that no oracle owns is unowned, not classified', () {
       final partial = classify(mutants, _owned.take(2).toList());
       expect(partial.unowned, ['lib/fifo.dart']);
-      expect(partial.gaps.map((g) => g.mutant.place), ['lib/stack.dart:L10']);
+      expect(partial.gaps.map((g) => g.mutant.place), [
+        'lib/stack.dart:L10:C23',
+      ]);
       expect(partial.killed, 1);
     });
   });
@@ -98,8 +100,8 @@ void main() {
       final pop = classify(mutants, [_owned[1]], libFiles: _libFiles);
       expect(pop.gaps, isEmpty);
       expect(places(pop.outsideOwned), [
-        'lib/stack.dart:L10',
-        'lib/stack.dart:L20',
+        'lib/stack.dart:L10:C23',
+        'lib/stack.dart:L20:C36',
       ]);
       expect(pop.unowned, ['lib/fifo.dart', 'lib/util.dart']);
       expect(pop.exitCode, 0);
@@ -115,7 +117,7 @@ void main() {
       final gap = report.gaps.last;
       expect(
         gap.line,
-        "sibyl_gaps: gap survived lib/fifo.dart:L6 NumberLiteral '0' -> '1' "
+        "sibyl_gaps: gap survived lib/fifo.dart:L6:C33 NumberLiteral '0' -> '1' "
         'owners=fifo-length,fifo-order',
       );
       expect(
@@ -147,19 +149,19 @@ void main() {
       );
       expect(
         gap.line,
-        r"sibyl_gaps: gap survived lib/a.dart:L3 BlockStatement '{\n}' "
+        r"sibyl_gaps: gap survived lib/a.dart:L3:C1 BlockStatement '{\n}' "
         'owners=a',
       );
     });
 
     test('renderLines lists gaps, other classes, warnings and counts', () {
       expect(renderLines(report), [
-        "sibyl_gaps: gap survived lib/stack.dart:L10 EqualityOperator '>=' -> '>' owners=push",
+        "sibyl_gaps: gap survived lib/stack.dart:L10:C23 EqualityOperator '>=' -> '>' owners=push",
         '  ${report.gaps.first.directive}',
-        "sibyl_gaps: gap survived lib/fifo.dart:L6 NumberLiteral '0' -> '1' owners=fifo-length,fifo-order",
+        "sibyl_gaps: gap survived lib/fifo.dart:L6:C33 NumberLiteral '0' -> '1' owners=fifo-length,fifo-order",
         '  ${report.gaps.last.directive}',
-        "sibyl_gaps: outside-owned lib/stack.dart:L20 EqualityOperator '==' -> '!='",
-        "sibyl_gaps: indeterminate lib/stack.dart:L13 RemoveCall '_items.add(value);' -> ';' (Timeout)",
+        "sibyl_gaps: outside-owned lib/stack.dart:L20:C36 EqualityOperator '==' -> '!='",
+        "sibyl_gaps: indeterminate lib/stack.dart:L13:C5 RemoveCall '_items.add(value);' -> ';' (Timeout)",
         'sibyl_gaps: warning: unowned lib/util.dart: no oracle owns it',
         'sibyl_gaps: 2 gap(s), 1 outside-owned, 1 indeterminate, 1 compile-error, 2 killed, 1 unowned file(s)',
       ]);
@@ -197,8 +199,8 @@ void main() {
         '| unowned files | 1 |',
         '- `${report.gaps.first.line}`',
         '  ${report.gaps.first.directive}',
-        "## Outside owned ranges\n\n- `lib/stack.dart:L20 EqualityOperator '==' -> '!='`",
-        "## Indeterminate (Timeout)\n\n- `lib/stack.dart:L13 RemoveCall '_items.add(value);' -> ';'`",
+        "## Outside owned ranges\n\n- `lib/stack.dart:L20:C36 EqualityOperator '==' -> '!='`",
+        "## Indeterminate (Timeout)\n\n- `lib/stack.dart:L13:C5 RemoveCall '_items.add(value);' -> ';'`",
         '## Unowned files\n\n- `lib/util.dart`',
       ]) {
         expect(summary, contains(row));

@@ -41,17 +41,21 @@ final class const Judgement(
 ///
 /// A driver throw is recorded as a final `throws` observation with the value
 /// `'<Type>: <error>'`; it is production behaviour, not a test failure.
+/// Observations made after the driver completes are ignored.
 Future<List<Observation>> observeHistory<H>(
   H history,
   FutureOr<void> Function(H history, Observe observe) driver,
 ) async {
   final observations = <Observation>[];
+  var recording = true;
   try {
     await driver(history, (checkpoint, value) {
-      observations.add(Observation(checkpoint, value));
+      if (recording) observations.add(Observation(checkpoint, value));
     });
   } on Object catch (error) {
     observations.add(Observation('throws', '${error.runtimeType}: $error'));
+  } finally {
+    recording = false;
   }
   return observations;
 }
@@ -108,6 +112,7 @@ Future<void> checkHistory<H, E>(
   Oracle<H, E> oracle,
   H history, {
   int? seed,
+  String? Function(String failure)? firstFailure,
 }) async {
   final judgement = await judge(oracle, history, seed: seed);
   if (judgement.verdict case final Violation violation) {
@@ -118,6 +123,10 @@ Future<void> checkHistory<H, E>(
       history: history,
       observations: judgement.observations,
       replay: replayLine(oracle, seed: seed),
+      firstFailure: firstFailure?.call(
+        'checkpoint ${show(violation.checkpoint)}, ${violation.difference}, '
+        'history ${show(history)}',
+      ),
     );
   }
 }
@@ -157,6 +166,7 @@ Future<void> checkCalibration<H, E>(
 ) async {
   final subject = "calibration '${calibration.name}' of law '${oracle.id}'";
   final history = '  history: ${show(calibration.history)}';
+  final replay = '  replay: ${replayLine(oracle)}';
   final clean = await judge(oracle, calibration.history);
   if (clean.verdict case final Violation violation) {
     fail(
@@ -165,6 +175,7 @@ Future<void> checkCalibration<H, E>(
         '  Fix the calibration history or the oracle first.',
         '  violation: $violation',
         history,
+        replay,
       ].join('\n'),
     );
   }
@@ -185,6 +196,7 @@ Future<void> checkCalibration<H, E>(
           '  The law should reject it at $wanted.',
           '  observations: ${show(wrong.observations)}',
           history,
+          replay,
         ].join('\n'),
       );
     case final Violation v
@@ -197,6 +209,7 @@ Future<void> checkCalibration<H, E>(
           '  wanted: $wanted',
           "  got: checkpoint '${v.checkpoint}': ${v.difference}",
           history,
+          replay,
         ].join('\n'),
       );
     case final Violation v:
@@ -251,6 +264,7 @@ Future<void> Function(Oracle<H, E> oracle, H history) campaignBody<H, E>(
   int seed,
 ) {
   var announced = false;
+  String? originalFailure;
   return (oracle, history) {
     if (!announced) {
       announced = true;
@@ -262,15 +276,22 @@ Future<void> Function(Oracle<H, E> oracle, H history) campaignBody<H, E>(
         'replay: ${replayLine(oracle, seed: seed)}',
       );
     }
-    return checkHistory(oracle, history, seed: seed);
+    return checkHistory(
+      oracle,
+      history,
+      seed: seed,
+      firstFailure: (failure) {
+        originalFailure ??= failure;
+        return originalFailure == failure ? null : originalFailure;
+      },
+    );
   };
 }
 
 String _showPattern(Pattern pattern) =>
     pattern is RegExp ? '/${pattern.pattern}/' : show(pattern);
 
-/// The shell command that reruns the current test:
-/// `[SIBYL_SEED=<n> ]<runner> test <suite path> --plain-name '<name>'`.
+/// The shell command that reruns and verifies the current test.
 String replayLine(Oracle<Object?, Object?> oracle, {int? seed}) {
   String? name;
   try {
@@ -278,15 +299,22 @@ String replayLine(Oracle<Object?, Object?> oracle, {int? seed}) {
   } on OutsideTestException {
     name = null;
   }
+  final runner =
+      oracle.runner == 'dart' && Platform.environment['FLUTTER_TEST'] == 'true'
+      ? 'flutter'
+      : oracle.runner;
+  if (oracle.suitePath case final path? when name != null) {
+    return [
+      'dart run sibyl:replay',
+      runner,
+      _shellQuote(path),
+      _shellQuote(name, always: true),
+      if (seed != null) '$seed',
+    ].join(' ');
+  }
   return [
     if (seed != null) 'SIBYL_SEED=$seed',
-    // An oracleProperty in a Flutter package runs under `flutter test`,
-    // which sets FLUTTER_TEST.
-    if (oracle.runner == 'dart' &&
-        Platform.environment['FLUTTER_TEST'] == 'true')
-      'flutter'
-    else
-      oracle.runner,
+    runner,
     'test',
     if (oracle.suitePath case final path?) _shellQuote(path),
     if (name != null) ...['--plain-name', _shellQuote(name, always: true)],
@@ -295,6 +323,7 @@ String replayLine(Oracle<Object?, Object?> oracle, {int? seed}) {
 
 String _shellQuote(String text, {bool always = false}) {
   if (!always && RegExp(r'^[\w./-]+$').hasMatch(text)) return text;
+  if (Platform.isWindows) return "'${text.replaceAll("'", "''")}'";
   return "'${text.replaceAll("'", r"'\''")}'";
 }
 

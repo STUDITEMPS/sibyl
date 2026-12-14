@@ -1,6 +1,27 @@
 import 'dart:convert';
 import 'dart:io';
 
+/// Runs a printed sibyl replay command using the SDK of the calling test.
+Future<ProcessResult> runReplay(
+  String fixturePath,
+  String name, {
+  String? seed,
+  bool flutter = false,
+}) {
+  final dart = flutter
+      ? '${Platform.environment['FLUTTER_ROOT']}/bin/cache/dart-sdk/bin/'
+            'dart${Platform.isWindows ? '.exe' : ''}'
+      : Platform.resolvedExecutable;
+  return Process.run(dart, [
+    'run',
+    'sibyl:replay',
+    if (flutter) 'flutter' else 'dart',
+    fixturePath,
+    name,
+    ?seed,
+  ]);
+}
+
 /// The outcome of one test inside a fixture run.
 final class FixtureTest(final String name) {
   String? result;

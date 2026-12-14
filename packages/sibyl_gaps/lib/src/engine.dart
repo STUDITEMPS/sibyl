@@ -43,6 +43,7 @@ final class RunStats() {
 final class _Job(
   final String file,
   final SourceMutant mutant,
+  final String key,
   final List<String> owners,
   final List<int> suites,
 ) {
@@ -66,6 +67,8 @@ Future<List<Mutant>> runMutants({
   required String outPath,
   required StringSink err,
   required Map<String, String> environment,
+  Set<String>? selectedKeys,
+  Set<String>? unmatchedKeys,
   RunStats? stats,
 }) async {
   final run = stats ?? RunStats();
@@ -93,10 +96,28 @@ Future<List<Mutant>> runMutants({
       firstId: nextId,
     );
     nextId += mutants.length;
-    run
-      ..generated += mutants.length
-      ..outsideOwned += all.length - mutants.length;
+    final lines = source.split(RegExp(r'\r\n?|\n'));
+    final occurrences = <String, int>{};
+    run.outsideOwned += all.length - mutants.length;
     for (final mutant in mutants) {
+      final line = lines[mutant.line - 1];
+      final anchor = jsonEncode([
+        target.file,
+        line.trim(),
+        mutant.column - (line.length - line.trimLeft().length),
+        mutant.mutator,
+        source.substring(mutant.offset, mutant.end),
+        mutant.replacement,
+      ]);
+      final occurrence = occurrences.update(
+        anchor,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      final key = '$anchor#$occurrence';
+      if (selectedKeys != null && !selectedKeys.contains(key)) continue;
+      unmatchedKeys?.remove(key);
+      run.generated++;
       final owners = {
         for (final range in ranges)
           if (range.contains(target.file, mutant.line)) range.id,
@@ -106,7 +127,7 @@ Future<List<Mutant>> runMutants({
           if (range.contains(target.file, mutant.line)) range.testFile,
       };
       jobs.add(
-        _Job(target.file, mutant, owners, [
+        _Job(target.file, mutant, key, owners, [
           for (final test in tests) _indexOf(suites, test),
         ]),
       );
@@ -144,13 +165,22 @@ Future<List<Mutant>> runMutants({
               schemata[job.file]!.builtIn.contains(job.mutant.id))
             job,
       ];
-      if (pending.isEmpty) break;
-      _install(package, schemata);
+      if (pending.isEmpty) {
+        if (jobs.isEmpty || mode != null) break;
+        // A selection of initializers or part files still needs a baseline
+        // before any mutant is run in a separate process.
+        restoreBackups(package);
+      } else {
+        _install(package, schemata);
+      }
       _writeDriver(
         package: package,
         packageName: packageName,
         flutter: flutter,
-        files: plan.files,
+        files: [
+          for (final entry in schemata.entries)
+            if (entry.value.builtIn.isNotEmpty) entry.key,
+        ],
         suites: suites,
         driverDir: driverDir,
         driverPath: driverPath,
@@ -209,7 +239,10 @@ Future<List<Mutant>> runMutants({
         }
       }
       if (mode != null) run.mode = mode;
-      if (events.any((event) => event['e'] == 'end')) continue;
+      if (events.any((event) => event['e'] == 'end')) {
+        if (pending.isEmpty) break;
+        continue;
+      }
       if (inFlight != null) {
         // The process died or stalled on this mutant: it ended the run of
         // the tests, as a failing test would have.
@@ -290,6 +323,7 @@ Future<List<Mutant>> runMutants({
         mutatorName: job.mutant.mutator,
         replacement: job.mutant.replacement,
         status: job.status!,
+        key: job.key,
         original: sources[job.file]!.substring(
           job.mutant.offset,
           job.mutant.end,

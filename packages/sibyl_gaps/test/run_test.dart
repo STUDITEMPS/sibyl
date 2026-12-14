@@ -161,6 +161,27 @@ void main() {
       );
     });
 
+    test('--gaps-of needs a completed report from this package', () async {
+      final previous = Directory.systemTemp.createTempSync('sibyl_old_gaps_');
+      addTearDown(() => previous.deleteSync(recursive: true));
+      final (missing, _, missingError) = await gaps([
+        '--gaps-of',
+        previous.path,
+      ]);
+      expect(missing, 2);
+      expect(missingError, contains('has no readable gaps.json'));
+
+      File(p.join(previous.path, 'gaps.json')).writeAsStringSync(
+        '{"version": 1, "package": "another-package", "gaps": []}',
+      );
+      final (foreign, _, foreignError) = await gaps([
+        '--gaps-of',
+        previous.path,
+      ]);
+      expect(foreign, 2);
+      expect(foreignError, contains('is a report of another-package'));
+    });
+
     test('a bad owns: exits 2', () async {
       File(p.join(package.path, 'test/fee_test.dart')).writeAsStringSync(
         "void main() { oracleProperty(id: 'law', owns: const ['lib/no.dart']); }",

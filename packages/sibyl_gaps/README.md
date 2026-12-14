@@ -24,7 +24,7 @@ dart pub add dev:sibyl_gaps
 ## Usage
 
 ```bash
-dart run sibyl_gaps --package <dir> [--only <lib file>] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
 For example, with `sibyl_gaps` as a dev dependency of your package
@@ -37,12 +37,15 @@ dart run sibyl_gaps --package . --only lib/cart.dart --out /tmp/gaps
 Each gap is one greppable line and a directive:
 
 ```text
-sibyl_gaps: gap survived lib/cart.dart:L12 <mutatorName> '<original>' -> '<replacement>' owners=cart.total
+sibyl_gaps: gap survived lib/cart.dart:L12:C5 <mutatorName> '<original>' -> '<replacement>' owners=cart.total
   Add a history that reaches line 12 and an observation the change alters, ...
 ```
 
 `--out` (default: a fresh temp dir) receives `plan.json`, `mutation.json`,
-`summary.md` and `gaps.json`.
+`summary.md` and `gaps.json`. Pass `--gaps-of /tmp/gaps` to rerun only
+the surviving mutants from that report. The report must come from this
+package and contain mutant keys. The new report records the number of
+prior gaps that matched the current code.
 
 | Exit code | Meaning |
 |---|---|
