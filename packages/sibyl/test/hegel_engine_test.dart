@@ -112,7 +112,7 @@ void main() {
       generated: source,
       runs: 7,
       model: (h) => h,
-      driver: (h, observe) => observe('echo', h == 3 ? 4 : h),
+      driver: (h, observe) => observe('echo', h >= 2 ? h + 1 : h),
       check: echoCheck,
     );
 
@@ -133,9 +133,22 @@ void main() {
             allOf(
               contains("law 'echo.recorded' violated"),
               contains('history: 3'),
-              contains('replay: SIBYL_SEED=${source.seed} dart test '),
+              contains('replay: dart run sibyl:replay dart '),
+              endsWith("' ${source.seed}"),
             ),
           ),
+        ),
+      );
+      await expectLater(
+        () => source.body!(2),
+        throwsA(
+          isA<OracleViolation>()
+              .having((error) => error.history, 'shrunk history', 2)
+              .having(
+                (error) => error.firstFailure,
+                'first failure',
+                contains('history 3'),
+              ),
         ),
       );
     });
@@ -219,37 +232,31 @@ void main() {
         matches(
           RegExp(
             r"^sibyl: law 'stack.capacity' generated campaign, seed \d+; "
-            r'replay: SIBYL_SEED=\d+ dart test '
-            "test/fixtures/stack_generated_oracle.dart --plain-name '"
+            'replay: dart run sibyl:replay dart '
+            "test/fixtures/stack_generated_oracle.dart '"
             '$name'
-            r"'$",
+            r"' \d+$",
           ),
         ),
       );
     });
 
-    test('the replay line reproduces with HEGEL_DATABASE=0', () async {
+    test('the replay command reproduces the failure from its seed', () async {
       final message = campaign.errors.single;
       final replay = RegExp(
-        r"^\s*replay: SIBYL_SEED=(\d+) dart test (\S+) --plain-name '(.*)'$",
+        r"^\s*replay: dart run sibyl:replay dart (\S+) '(.*)' (\d+)$",
         multiLine: true,
       ).firstMatch(message)!;
-      final replayed = await runFixture(
-        replay[2]!,
-        args: ['--plain-name', replay[3]!],
-        environment: {'SIBYL_SEED': replay[1]!, 'HEGEL_DATABASE': '0'},
-      );
-      expect(replayed.keys, [name]);
-      final again = replayed[name]!;
-      expect(again.result, 'failure');
+      final replayed = await runReplay(replay[1]!, replay[2]!, seed: replay[3]);
       expect(
-        again.errors.single,
-        allOf(
-          contains("OracleViolation: law 'stack.capacity'"),
-          contains('replay: SIBYL_SEED=${replay[1]} '),
-        ),
+        replayed.exitCode,
+        1,
+        reason: '${replayed.stdout}\n${replayed.stderr}',
       );
-      expect(historyOf(again.errors.single), historyOf(message));
+      final failure = replayed.stderr as String;
+      expect(failure, contains("OracleViolation: law 'stack.capacity'"));
+      expect(failure, contains("'$name' ${replay[3]}"));
+      expect(historyOf(failure), historyOf(message));
     });
   });
 
@@ -259,5 +266,12 @@ void main() {
     expect(campaign.skipped, isTrue);
     expect(campaign.skipReason, 'hegel has no native library for macos_x64');
     expect(tests['echo example: 1']!.result, 'success');
+    final replayed = await runReplay(
+      'test/fixtures/unsupported_abi_oracle.dart',
+      'echo generated',
+      seed: '42',
+    );
+    expect(replayed.exitCode, 79);
+    expect(replayed.stderr, contains('did not complete the requested run'));
   });
 }

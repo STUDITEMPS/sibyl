@@ -72,11 +72,11 @@ void main() {
 
 Examples, `determinism` and calibrations run in `testWidgets`; each driver
 run starts from an empty widget tree, and a framework exception the tester
-catches becomes a `throws` observation. A failure's replay line uses
-`flutter test`:
+catches becomes a `throws` observation. Run the printed replay command
+with Dart from the Flutter SDK:
 
 ```bash
-HEGEL_DATABASE=0 SIBYL_SEED=<n> flutter test test/oracle/count_stepper_oracle_test.dart --plain-name 'stepper.clamp generated'
+dart run sibyl:replay flutter test/oracle/count_stepper_oracle_test.dart 'stepper.clamp generated' <seed>
 ```
 
 A calibration's `driver:` gets no `WidgetTester`; use `corrupt:` to derive

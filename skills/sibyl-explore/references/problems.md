@@ -30,7 +30,7 @@ Open this file when one of these happens. Each entry says what to do, and what t
 
 **The `determinism` test fails.** The driver observed different values for the same example on two runs: it reads the clock, a random number, a hash order, a global, or state left over from an earlier run. Make the driver deterministic (fresh objects per run, a fake clock); do not drop the example. If production itself is nondeterministic for that history, that is a finding or a design question.
 
-**The replay line does not reproduce.** Run it from the package root (the suite path is relative to it), and with `HEGEL_DATABASE=0`, so hegel's failure database under `.hegel/` does not replay an older failure first. A failure that does not reproduce 3 of 3 times is not through the triage gate.
+**The replay line does not reproduce.** Run it from the package root so the relative test path resolves. The command disables hegel's failure database for seeded replays. A failure must reproduce 3 of 3 times to pass triage.
 
 **hegel prints "To reproduce, add to your hegelTest() call: reproduce: '...'".** That hint is hegel's own, for direct hegel users. It does not apply to sibyl: there is no `hegelTest()` call to add it to. Use the sibyl replay line.
 

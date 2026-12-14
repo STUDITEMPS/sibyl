@@ -4,7 +4,8 @@ import 'dart:io';
 // it is test support, not sibyl API.
 import '../../../sibyl/test/support/fixture_runner.dart' as shared;
 
-export '../../../sibyl/test/support/fixture_runner.dart' show FixtureTest;
+export '../../../sibyl/test/support/fixture_runner.dart'
+    show FixtureTest, runReplay;
 
 /// Runs `flutter test <fixturePath> --reporter json`; see [shared.runFixture].
 Future<Map<String, shared.FixtureTest>> runFixture(

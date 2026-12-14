@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -16,6 +17,9 @@ final class const GapsOptions({
   /// The one owned `lib/` file to mutate, relative to [package].
   final String? only,
 
+  /// Completed report directory whose surviving mutants to judge again.
+  final String? gapsOf,
+
   /// Where the reports go; a fresh temp dir when `null`.
   final String? out,
 
@@ -28,6 +32,7 @@ final class const GapsOptions({
 ArgParser gapsArgParser() => ArgParser()
   ..addOption('package', help: 'The package whose oracles are judged.')
   ..addOption('only', help: 'Mutate only this owned lib/ file.')
+  ..addOption('gaps-of', help: 'Rerun the gaps of an earlier report directory.')
   ..addOption('out', help: 'Where the reports go. Default: a fresh temp dir.')
   ..addOption('flutter-root', help: 'The Flutter SDK of a Flutter package.')
   ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help.');
@@ -53,7 +58,7 @@ Future<int> gapsMain(
     if (parsed.flag('help')) {
       stdoutSink
         ..writeln(
-          'Usage: sibyl_gaps --package <dir> [--only <lib file>] '
+          'Usage: sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <dir>] '
           '[--out <dir>] [--flutter-root <dir>]',
         )
         ..writeln(parser.usage);
@@ -66,6 +71,7 @@ Future<int> gapsMain(
     options = GapsOptions(
       package: package,
       only: parsed.option('only'),
+      gapsOf: parsed.option('gaps-of'),
       out: parsed.option('out'),
       flutterRoot: parsed.option('flutter-root'),
     );
@@ -126,6 +132,11 @@ Future<GapReport> findGaps(
     dartExecutable: dartExecutable,
   );
   final (:owned, :plan) = _scan(package, options.only, out);
+  final realPackage = Directory(package).resolveSymbolicLinksSync();
+  final keys = options.gapsOf == null
+      ? null
+      : _previousGapKeys(options.gapsOf!, realPackage);
+  final unmatched = keys?.toSet();
 
   final outPath = _outDir(options);
   File(p.join(outPath, 'plan.json')).writeAsStringSync(plan.encode());
@@ -138,10 +149,56 @@ Future<GapReport> findGaps(
     outPath: outPath,
     err: err,
     environment: environment,
+    selectedKeys: keys,
+    unmatchedKeys: unmatched,
   );
+  final selection = keys == null
+      ? null
+      : 'Reran ${keys.length - unmatched!.length} of ${keys.length} earlier '
+            'gap(s). ${unmatched.length} had no match in the selected code.';
+  if (selection != null) out.writeln('sibyl_gaps: $selection');
   final report = classify(mutants, owned, libFiles: _dartFiles(package, 'lib'));
-  _writeReports(report, outPath, out);
+  _writeReports(
+    report,
+    outPath,
+    out,
+    package: realPackage,
+    selection: selection,
+  );
   return report;
+}
+
+Set<String> _previousGapKeys(String directory, String package) {
+  const fix =
+      'pass a completed report directory from this package with mutant keys';
+  final Object? report;
+  try {
+    report = jsonDecode(
+      File(p.join(directory, 'gaps.json')).readAsStringSync(),
+    );
+  } on FileSystemException {
+    throw Refusal('--gaps-of $directory has no readable gaps.json', fix: fix);
+  } on FormatException {
+    throw Refusal('--gaps-of $directory has invalid gaps.json', fix: fix);
+  }
+  if (report case {
+    'version': 1,
+    'package': final String reportPackage,
+    'gaps': final List<Object?> gaps,
+  }) {
+    if (reportPackage != package) {
+      throw Refusal(
+        '--gaps-of $directory is a report of $reportPackage',
+        fix: fix,
+      );
+    }
+    final keys = <String>{
+      for (final gap in gaps)
+        if (gap case {'key': final String key} when key.isNotEmpty) key,
+    };
+    if (keys.length == gaps.length) return keys;
+  }
+  throw Refusal('--gaps-of $directory has no complete keyed report', fix: fix);
 }
 
 String _outDir(GapsOptions options) => p.normalize(
@@ -180,9 +237,18 @@ String _outDir(GapsOptions options) => p.normalize(
 
 /// Writes `summary.md` and `gaps.json` of [report] to [outPath], and the gap
 /// lines to [out].
-void _writeReports(GapReport report, String outPath, StringSink out) {
-  File(p.join(outPath, 'summary.md')).writeAsStringSync(renderSummary(report));
-  File(p.join(outPath, 'gaps.json')).writeAsStringSync(renderGapsJson(report));
+void _writeReports(
+  GapReport report,
+  String outPath,
+  StringSink out, {
+  required String package,
+  required String? selection,
+}) {
+  File(p.join(outPath, 'summary.md'))
+      .writeAsStringSync(renderSummary(report, selection: selection));
+  File(p.join(outPath, 'gaps.json')).writeAsStringSync(
+    renderGapsJson(report, package: package, selection: selection),
+  );
   for (final line in renderLines(report)) {
     out.writeln(line);
   }

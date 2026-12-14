@@ -25,6 +25,7 @@ final class const Mutant({
 
   /// The text the change replaces, when the report has the file's source.
   final String? original,
+  final String? key,
   int? endLine,
   int? endColumn,
 }) {
@@ -38,7 +39,7 @@ final class const Mutant({
       ? "'${_oneLine(replacement)}'"
       : "'${_oneLine(original!)}' -> '${_oneLine(replacement)}'";
 
-  String get place => '$file:L$line';
+  String get place => '$file:L$line:C$column';
 
   Map<String, Object> toJson() => {
     'file': file,
@@ -165,6 +166,7 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
 
   Map<String, Object> toJson() => {
     ...mutant.toJson(),
+    'key': ?mutant.key,
     'owners': owners,
     'directive': directive,
   };
@@ -265,10 +267,16 @@ List<String> renderLines(GapReport report) => [
 const _unownedShown = 10;
 
 /// The text of `summary.md`.
-String renderSummary(GapReport report) {
+String renderSummary(GapReport report, {String? selection}) {
   final out = StringBuffer()
     ..writeln('# sibyl_gaps summary')
-    ..writeln()
+    ..writeln();
+  if (selection != null) {
+    out
+      ..writeln(selection)
+      ..writeln();
+  }
+  out
     ..writeln('| Class | Count |')
     ..writeln('|---|---|')
     ..writeln('| gap survived | ${report.gaps.length} |')
@@ -295,9 +303,11 @@ String renderSummary(GapReport report) {
 }
 
 /// The text of `gaps.json`.
-String renderGapsJson(GapReport report) {
+String renderGapsJson(GapReport report, {String? package, String? selection}) {
   final json = {
     'version': 1,
+    'package': ?package,
+    'selection': ?selection,
     'counts': {
       'gaps': report.gaps.length,
       'outsideOwned': report.outsideOwned.length,

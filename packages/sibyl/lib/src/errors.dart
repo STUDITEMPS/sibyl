@@ -15,6 +15,7 @@ final class const OracleViolation({
 
   /// The shell command that reruns the failing test.
   required final String replay,
+  final String? firstFailure,
 }) implements Exception {
   @override
   String toString() => [
@@ -25,6 +26,7 @@ final class const OracleViolation({
     '  expected: ${show(violation.expected)}',
     '  history: ${show(history)}',
     '  observations: ${show(observations)}',
+    if (firstFailure != null) '  first failure: $firstFailure',
     '  replay: $replay',
   ].join('\n');
 }

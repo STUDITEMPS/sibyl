@@ -156,7 +156,7 @@ OracleViolation: law 'stack.capacity' violated at checkpoint 'trace'
   difference: at [3].$1: expected 'throws', actual 'push'
   ...
   history: ['push 0', 'push 0', 'push 0', 'push 0']
-  replay: SIBYL_SEED=7 dart test test/oracle/bounded_stack_oracle_test.dart --plain-name 'stack.capacity generated'
+  replay: dart run sibyl:replay dart test/oracle/bounded_stack_oracle_test.dart 'stack.capacity generated' 7
 ```
 
 The full fixtures are `packages/sibyl/test/fixtures/stack_oracle.dart`,
@@ -165,22 +165,20 @@ The full fixtures are `packages/sibyl/test/fixtures/stack_oracle.dart`,
 
 ### Replay a failure
 
-Every campaign prints its seed and replay line before its first history
-(`sibyl: law '<id>' generated campaign, seed <n>; replay: ...`), and every
-`OracleViolation` ends with the same line. Run it from the package root:
+Every campaign prints its seed and replay command before its first history.
+If shrinking changes the violation, the failure also shows the original
+checkpoint, difference and history. Copy the replay command from the
+failure or campaign output and run it from the package root.
 
 ```bash
-SIBYL_SEED=<n> dart test <suite> --plain-name '<full test name>'
-SIBYL_SEED=<n> flutter test <suite> --plain-name '<full test name>'   # oracleWidgetProperty
+dart run sibyl:replay dart <suite> '<full test name>' <seed>
+dart run sibyl:replay flutter <suite> '<full test name>' <seed>
 ```
 
-hegel keeps a failure database in `.hegel/` and replays a saved failure
-before it draws from the seed. For a clean replay that the seed alone
-decides, add `HEGEL_DATABASE=0`:
-
-```bash
-HEGEL_DATABASE=0 SIBYL_SEED=<n> dart test <suite> --plain-name '<full test name>'
-```
+For a seeded replay the command disables hegel's failure database and
+verifies that the named campaign drew a history with that seed. Examples,
+determinism checks and calibrations replay without a seed. A replay exits
+successfully only when exactly one test with the supplied name ran and passed.
 
 The line carries no `fvm` prefix; add it when the repository pins its SDK
 with fvm. hegel's own hint ("add reproduce: to your hegelTest() call") does
@@ -192,7 +190,7 @@ not apply to sibyl.
 law catches:
 
 ```bash
-dart run sibyl_gaps --package <dir> [--only <lib file>] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
 Run it from `packages/sibyl_gaps` of this checkout, or from a package that
@@ -244,6 +242,9 @@ has `sibyl_gaps` as a dev dependency.
 - `--out` (default: a fresh temp dir) receives `plan.json`, `mutation.json`,
   `summary.md` and `gaps.json`. `--flutter-root` names the Flutter SDK of a
   Flutter package when neither `FLUTTER_ROOT` nor the running Dart tells it.
+- `--gaps-of <report dir>` reruns the surviving mutants from a completed
+  report with mutant keys for this package. The report says how many matched
+  the current code. Use a full run to judge changes outside that selection.
 
 What it costs, on two date and time files of a production Flutter app (a pub
 workspace, Flutter 3.50, macOS arm64), against running dart_mutant itself (a
@@ -260,7 +261,7 @@ mutants both make (182 of file B), every status was the same.
 One greppable line per gap, each followed by a directive:
 
 ```text
-sibyl_gaps: gap survived lib/x.dart:L12 <mutatorName> '<original>' -> '<replacement>' owners=<id>[,<id>]
+sibyl_gaps: gap survived lib/x.dart:L12:C5 <mutatorName> '<original>' -> '<replacement>' owners=<id>[,<id>]
 ```
 
 Then `outside-owned` (info), `indeterminate ... (Timeout)`,
@@ -346,11 +347,18 @@ The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
 Ported from [TanStack/oracles](https://github.com/TanStack/oracles) at commit
 `3091a9ea5027a847681e0f7e30bf7352851d3b13` (@tanstack/oracles 0.0.4).
 
-Last diff (2026-12-09): upstream `main` is still at `3091a9ea`, with no
-new commits or releases since the pin, so there is nothing to port. Check these
-unmerged upstream branches first at the next diff: `fix/shrink-keeps-first-failure`,
-`fix/random-failure-replay-first`, `fix/gap-baseline-seeded-replay`,
-`fix/print-negative-zero`, `fix/owns-class-name` and `feat/gap-line-column`.
+Last reviewed on 2026-12-14 through upstream
+[`ef99779`](https://github.com/TanStack/oracles/commit/ef99779e3cee77c93fa87e4792f38e0084d294ac)
+(@tanstack/oracles 0.0.7). Sibyl adopted
+[guarded replay](https://github.com/TanStack/oracles/pull/445) and
+[`--gaps-of`](https://github.com/TanStack/oracles/pull/421) from Kyle
+Mathews and Isaac's changes, and
+[first-failure details](https://github.com/TanStack/oracles/commit/bd3090dfa3246b556277061b8758fc46a5ec2bf4)
+and [gap columns](https://github.com/TanStack/oracles/commit/4be1e98b44946dc0eb6ab176c4e4c5460282f21e)
+from Manuel Schiller's branches. Sibyl's Dart API already requires both
+`owns:` and a structured `Law`. An empty ownership list still supports
+standalone oracle tests. The gap finder already uses a fixed seed for the
+baseline and recognizes class names in `owns:`.
 
 ## Deferred concepts
 

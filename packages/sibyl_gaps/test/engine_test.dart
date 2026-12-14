@@ -94,8 +94,8 @@ void main() {
           if (line.startsWith('sibyl_gaps: gap ')) line,
       ],
       [
-        "sibyl_gaps: gap survived lib/shipping.dart:L5 EqualityOperator '>=' -> '>' owners=shipping.free-threshold",
-        "sibyl_gaps: gap survived lib/shipping.dart:L5 NumberLiteral '5000' -> '5001' owners=shipping.free-threshold",
+        "sibyl_gaps: gap survived lib/shipping.dart:L5:C13 EqualityOperator '>=' -> '>' owners=shipping.free-threshold",
+        "sibyl_gaps: gap survived lib/shipping.dart:L5:C16 NumberLiteral '5000' -> '5001' owners=shipping.free-threshold",
       ],
       reason: output,
     );
@@ -126,6 +126,34 @@ void main() {
         },
       ],
     });
+  });
+
+  test('reruns only reported gaps after their source lines move', () async {
+    final (firstCode, firstOutput, previous) = await gaps(
+      variant('weakened_test.dart'),
+    );
+    expect(firstCode, 1, reason: firstOutput);
+
+    final before = original;
+    final source = File(p.join(package, 'lib', 'shipping.dart'));
+    original = '\n$before';
+    source.writeAsStringSync(original);
+    addTearDown(() {
+      original = before;
+      source.writeAsStringSync(before);
+    });
+
+    final (code, output, out) = await gaps(variant('strengthened_test.dart'), [
+      '--gaps-of',
+      previous,
+    ]);
+    expect(code, 0, reason: output);
+    expect(output, contains('Reran 2 of 2 earlier gap(s).'));
+    expect(output, contains('2 killed'));
+    expect(reported(out).map((mutant) => (mutant['line'], mutant['column'])), [
+      (6, 13),
+      (6, 16),
+    ]);
   });
 
   test('mutants that do not compile are compile errors', () async {
@@ -179,6 +207,22 @@ void main() {
     final red = variant('strengthened_test.dart')
         .replaceFirst('total < 5000 ? 499 : 0', 'total < 5000 ? 499 : 1');
     expect(red, isNot(variant('strengthened_test.dart')));
+    final (code, output, _) = await gaps(red);
+    expect(code, 2, reason: output);
+    expect(output, contains('the baseline is red'));
+  });
+
+  test('an initializer-only run still refuses a red baseline', () async {
+    final initializer = File(p.join(package, 'lib', 'constant.dart'))
+      ..writeAsStringSync('const value = 5;\n');
+    addTearDown(initializer.deleteSync);
+    final red = variant('strengthened_test.dart')
+        .replaceFirst(
+          'lib/shipping.dart#shippingFee',
+          'lib/constant.dart#value',
+        )
+        .replaceFirst('total < 5000 ? 499 : 0', 'total < 5000 ? 499 : 1');
+    expect(red, contains('lib/constant.dart#value'));
     final (code, output, _) = await gaps(red);
     expect(code, 2, reason: output);
     expect(output, contains('the baseline is red'));
