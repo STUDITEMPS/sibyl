@@ -190,7 +190,7 @@ not apply to sibyl.
 law catches:
 
 ```bash
-dart run sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package <dir> [--only <lib file>] [--no-mutants] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
 Run it from `packages/sibyl_gaps` of this checkout, or from a package that
@@ -239,6 +239,14 @@ has `sibyl_gaps` as a dev dependency.
   string or collection returned as `0`, `''` or empty), `ThrowRemoved`,
   `CascadeSectionRemoved`, `CollectionEmptied` (a set or map literal),
   `SpreadRemoved` and `AssignmentRemoved` (`x ??= y;`).
+- With no filter, the baseline includes every oracle in the package. With
+  `--only`, it includes the selected file's owners even if the file yields
+  no mutants. A keyed rerun selects only owners of matching mutants.
+- `--no-mutants` runs the selected oracles once and skips mutation coverage.
+  It ignores `--gaps-of`. Its report cannot seed a rerun.
+- For a long check, use `dart run sibyl_gaps start --package .`, then
+  `dart run sibyl_gaps watch --log <path>` with the printed log. See the
+  [background commands](packages/sibyl_gaps/README.md#background-checks).
 - `--out` (default: a fresh temp dir) receives `plan.json`, `mutation.json`,
   `summary.md` and `gaps.json`. `--flutter-root` names the Flutter SDK of a
   Flutter package when neither `FLUTTER_ROOT` nor the running Dart tells it.
@@ -347,7 +355,16 @@ The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
 Ported from [TanStack/oracles](https://github.com/TanStack/oracles) at commit
 `3091a9ea5027a847681e0f7e30bf7352851d3b13` (@tanstack/oracles 0.0.4).
 
-Last reviewed on 2026-12-14 through upstream
+Last reviewed on 2026-12-21 through upstream
+[`442421d`](https://github.com/TanStack/oracles/commit/442421d09b95ef231b358308218a1085ec9b3524)
+(@tanstack/oracles 0.0.7). Sibyl adopted the
+[baseline selection](https://github.com/TanStack/oracles/pull/467),
+[one-pass check and directory diagnostic](https://github.com/TanStack/oracles/pull/472)
+and [background commands](https://github.com/TanStack/oracles/pull/473).
+Sibyl's `--only` already selects a source file. Its ownership ranges are
+explicit, and `unowned` still describes a whole file with no owner.
+
+The 2026-12-14 review covered upstream
 [`ef99779`](https://github.com/TanStack/oracles/commit/ef99779e3cee77c93fa87e4792f38e0084d294ac)
 (@tanstack/oracles 0.0.7). Sibyl adopted
 [guarded replay](https://github.com/TanStack/oracles/pull/445) and

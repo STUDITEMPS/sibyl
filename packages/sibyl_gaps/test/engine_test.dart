@@ -103,6 +103,52 @@ void main() {
     expect(output, contains('in a fresh isolate each'));
   });
 
+  test('watch reports each gap once and gives the check exit code', () async {
+    // Hold the reversed comparison until watch sees the earlier boundary gap.
+    final resume = File(p.join(package, 'resume'));
+    addTearDown(() {
+      if (resume.existsSync()) resume.deleteSync();
+    });
+    final oracle = variant('weakened_test.dart')
+        .replaceFirst('import ', "import 'dart:io';\nimport ")
+        .replaceFirst('void main() {', '''
+void main() {
+  if (shippingFee(0) == 0 && shippingFee(9000) == 499) {
+    while (!File('resume').existsSync()) {
+      sleep(const Duration(milliseconds: 20));
+    }
+  }
+''');
+    File(p.join(package, _oracleTest))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(oracle);
+    final started = StringBuffer();
+    expect(await gapsMain(['start', '--package', package], out: started), 0);
+    final log = RegExp(' log=(.+)').firstMatch('$started')!.group(1)!;
+    expect(p.basename(log), 'run.log');
+    expect(p.basename(p.dirname(log)), startsWith('sibyl_gaps_run_'));
+    addTearDown(() async {
+      await gapsMain(['stop', '--log', log], out: StringBuffer());
+      File(log).parent.deleteSync(recursive: true);
+    });
+    final events = StringBuffer();
+    final args = ['watch', '--log', log];
+    expect(await gapsMain(args, out: events), 0);
+    expect('$events', contains('EqualityOperator'));
+    expect('$events', isNot(contains('done exit=')));
+    expect('$events', isNot(contains('NumberLiteral')));
+    resume.createSync();
+    for (var i = 0; i < 2; i++) {
+      expect(await gapsMain(args, out: events), 0);
+      if (events.toString().contains('done exit=')) break;
+    }
+    expect('gap survived'.allMatches('$events'), hasLength(2));
+    expect('$events', contains('done exit=1'));
+    final again = StringBuffer();
+    expect(await gapsMain(args, out: again), 0);
+    expect('$again', contains('no new events'));
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('the strengthened oracle kills every mutant', () async {
     final (code, output, out) = await gaps(variant('strengthened_test.dart'), [
       '--only',
@@ -212,6 +258,19 @@ void main() {
     expect(output, contains('the baseline is red'));
   });
 
+  test('an owner with no mutable sites still has to pass', () async {
+    final marker = File(p.join(package, 'lib', 'marker.dart'))
+      ..writeAsStringSync('class Marker {}');
+    addTearDown(marker.deleteSync);
+    final red = variant('strengthened_test.dart')
+        .replaceFirst('lib/shipping.dart#shippingFee', 'lib/marker.dart#Marker')
+        .replaceFirst('total < 5000 ? 499 : 0', 'total < 5000 ? 499 : 1');
+    final (code, output, _) = await gaps(red, ['--only', 'lib/marker.dart']);
+    expect(output, contains('0 mutant(s)'));
+    expect(code, 2, reason: output);
+    expect(output, contains('the baseline is red'));
+  });
+
   test('an initializer-only run still refuses a red baseline', () async {
     final initializer = File(p.join(package, 'lib', 'constant.dart'))
       ..writeAsStringSync('const value = 5;\n');
@@ -253,6 +312,25 @@ void main() {
               '$tests',
         );
   }
+
+  test('--no-mutants runs once and its report cannot seed a rerun', () async {
+    final oracle = counting("  if (count > 0) throw StateError('ran twice');");
+    final (code, output, out) = await gaps(oracle, [
+      '--no-mutants',
+      '--gaps-of',
+      'ignored',
+    ]);
+    expect(code, 0, reason: output);
+    expect(output, contains('Mutation coverage was not tested'));
+    expect(reported(out), isEmpty);
+    expect(
+      File(p.join(out, 'summary.md')).readAsStringSync(),
+      contains('--no-mutants'),
+    );
+    final (rerun, error, _) = await gaps(oracle, ['--gaps-of', out]);
+    expect(rerun, 2);
+    expect(error, contains('ran with --no-mutants'));
+  });
 
   test('a baseline whose tests change between runs is refused', () async {
     // Skipped from the second run on: two green runs that differ.

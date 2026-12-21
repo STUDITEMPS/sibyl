@@ -174,6 +174,9 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
 
 /// What a run found, by class.
 final class const GapReport({
+  /// The oracles ran once on unchanged code. No coverage verdict is available.
+  final bool noMutants = false,
+
   /// Survivors inside an owned range. Only these fail the run.
   required final List<Gap> gaps,
 
@@ -203,6 +206,7 @@ GapReport classify(
   List<Mutant> mutants,
   List<OwnedRange> owned, {
   Iterable<String> libFiles = const [],
+  bool noMutants = false,
 }) {
   final ownedFiles = {for (final range in owned) range.file};
   final unowned = <String>{
@@ -239,6 +243,7 @@ GapReport classify(
     }
   }
   return GapReport(
+    noMutants: noMutants,
     gaps: gaps,
     outsideOwned: outsideOwned,
     indeterminate: indeterminate,
@@ -247,6 +252,9 @@ GapReport classify(
     unowned: unowned.toList()..sort(),
   );
 }
+
+const _baselineOnly =
+    'Oracles passed once (--no-mutants). Mutation coverage was not tested.';
 
 /// The lines for stdout: each gap with its directive, then the other
 /// classes, the unowned warnings and a count line.
@@ -260,7 +268,10 @@ List<String> renderLines(GapReport report) => [
     'sibyl_gaps: warning: unowned $file: no oracle owns it',
   if (report.unowned.length > _unownedShown)
     'sibyl_gaps: warning: ${report.unowned.length - _unownedShown} more unowned file(s), listed in summary.md',
-  'sibyl_gaps: ${_counts(report)}',
+  if (report.noMutants)
+    'sibyl_gaps: $_baselineOnly'
+  else
+    'sibyl_gaps: ${_counts(report)}',
 ];
 
 /// How many unowned files [renderLines] names; summary.md lists them all.
@@ -271,6 +282,11 @@ String renderSummary(GapReport report, {String? selection}) {
   final out = StringBuffer()
     ..writeln('# sibyl_gaps summary')
     ..writeln();
+  if (report.noMutants) {
+    out.writeln(_baselineOnly);
+    _section(out, 'Unowned files', report.unowned);
+    return out.toString();
+  }
   if (selection != null) {
     out
       ..writeln(selection)
@@ -306,6 +322,7 @@ String renderSummary(GapReport report, {String? selection}) {
 String renderGapsJson(GapReport report, {String? package, String? selection}) {
   final json = {
     'version': 1,
+    if (report.noMutants) 'noMutants': true,
     'package': ?package,
     'selection': ?selection,
     'counts': {

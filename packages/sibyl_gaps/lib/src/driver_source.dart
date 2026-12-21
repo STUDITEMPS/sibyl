@@ -115,12 +115,18 @@ String _oneLine(Object error) {
   return text.length > 4000 ? '${text.substring(0, 4000)}…' : text;
 }
 
-/// Runs the owner tests of [owners] in [suites] with mutant [id] at work.
+typedef Owners = List<(int, List<String>)>;
+
+Owners _owners(List entries) => [
+  for (final entry in entries)
+    (entry['suite'] as int, (entry['ids'] as List).cast<String>()),
+];
+
+/// Runs the owner tests of [owners] with mutant [id] at work.
 /// Stops at the first test that fails. A test with `skip:` is not run.
 Future<Map<String, Object?>> _judge(
   int id,
-  List<String> owners,
-  List<int> suites,
+  Owners owners,
 ) async {
   final watch = Stopwatch()..start();
   _setMutant(id);
@@ -130,10 +136,10 @@ Future<Map<String, Object?>> _judge(
   final done = Completer<bool>();
   runZonedGuarded(
     () async {
-      for (final index in suites) {
+      for (final (index, ids) in owners) {
         final declarer = Declarer();
         await _declare(index, declarer);
-        final group = declarer.build().filter((test) => _owned(test.name, owners));
+        final group = declarer.build().filter((test) => _owned(test.name, ids));
         if (group == null) continue;
         final suite = Suite(group, SuitePlatform(Runtime.vm));
 
@@ -207,22 +213,20 @@ Future<void> _isolateMain(List<Object?> args) async {
   final port = args[0] as SendPort;
   final result = await _judge(
     args[1] as int,
-    (args[2] as List).cast<String>(),
-    (args[3] as List).cast<int>(),
+    args[2] as Owners,
   );
   Isolate.exit(port, result);
 }
 
 Future<Map<String, Object?>> _inIsolate(
   int id,
-  List<String> owners,
-  List<int> suites,
+  Owners owners,
   Duration limit,
 ) async {
   final port = ReceivePort();
   final isolate = await Isolate.spawn(
     _isolateMain,
-    [port.sendPort, id, owners, suites],
+    [port.sendPort, id, owners],
     onExit: port.sendPort,
     debugName: 'sibyl_gaps mutant',
   );
@@ -243,26 +247,26 @@ Future<Map<String, Object?>> _inIsolate(
 void main() {
   runner.test('sibyl_gaps', () async {
     final jobs = jsonDecode(File(_jobsPath).readAsStringSync()) as Map;
-    final baselineOwners = (jobs['baselineOwners'] as List).cast<String>();
-    final baselineSuites = (jobs['baselineSuites'] as List).cast<int>();
+    final baselineOwners = _owners(jobs['baselineOwners'] as List);
+    final log = jobs['log'] as String?;
     final mutants = [
       for (final job in jobs['mutants'] as List)
         (
           job['id'] as int,
-          (job['owners'] as List).cast<String>(),
-          (job['suites'] as List).cast<int>(),
+          _owners(job['owners'] as List),
+          job['milestone'] as String?,
         ),
     ];
     var isolated = jobs['mode'] != 'root';
     var limit = Duration(milliseconds: jobs['limitMs'] as int? ?? 0);
 
-    Future<Map<String, Object?>> run(int id, List<String> owners, List<int> suites) =>
+    Future<Map<String, Object?>> run(int id, Owners owners) =>
         isolated
-            ? _inIsolate(id, owners, suites, limit)
-            : _judge(id, owners, suites);
+            ? _inIsolate(id, owners, limit)
+            : _judge(id, owners);
 
     Future<bool> baseline() async {
-      final result = await run(-1, baselineOwners, baselineSuites);
+      final result = await run(-1, baselineOwners);
       final ok = result['status'] == 'Survived';
       _emit({'e': 'baseline', 'ok': ok, ...result});
       return ok;
@@ -274,13 +278,16 @@ void main() {
       isolated = false;
       // The second run is the one in a fresh isolate when it passes there,
       // else another in the root isolate.
-      final root = await _judge(-1, baselineOwners, baselineSuites);
+      final root = await _judge(-1, baselineOwners);
       _emit({'e': 'baseline', 'ok': root['status'] == 'Survived', ...root});
       if (root['status'] != 'Survived') return;
+      if (jobs['noMutants'] == true) {
+        _emit({'e': 'end'});
+        return;
+      }
       final iso = await _inIsolate(
         -1,
         baselineOwners,
-        baselineSuites,
         const Duration(minutes: 5),
       );
       isolated = iso['status'] == 'Survived';
@@ -301,10 +308,13 @@ void main() {
     }
 
     var sinceBaseline = 0;
-    for (final (id, owners, suites) in mutants) {
+    for (final (id, owners, milestone) in mutants) {
       _emit({'e': 'start', 'id': id});
-      final result = await run(id, owners, suites);
+      final result = await run(id, owners);
       _emit({'e': 'done', 'id': id, ...result});
+      if (log != null && result['status'] == 'Survived') {
+        File(log).writeAsStringSync('$milestone\n', mode: FileMode.append);
+      }
       sinceBaseline++;
       final leaky = !isolated && result['status'] != 'Survived';
       if (leaky || sinceBaseline >= _baselineEvery) {

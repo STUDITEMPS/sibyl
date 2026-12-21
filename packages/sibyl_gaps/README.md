@@ -24,7 +24,7 @@ dart pub add dev:sibyl_gaps
 ## Usage
 
 ```bash
-dart run sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package <dir> [--only <lib file>] [--no-mutants] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
 For example, with `sibyl_gaps` as a dev dependency of your package
@@ -33,6 +33,14 @@ For example, with `sibyl_gaps` as a dev dependency of your package
 ```bash
 dart run sibyl_gaps --package . --only lib/cart.dart --out /tmp/gaps
 ```
+
+Without a filter, the baseline runs all oracles. `--only` selects the owners
+of one file, even if it has no mutable code. A `--gaps-of` rerun checks
+only owners of matching mutants.
+
+Use `--no-mutants` to run the selected oracles once on unchanged code. It
+ignores `--gaps-of`, skips mutation coverage and marks `gaps.json` with
+`"noMutants": true`. A later `--gaps-of` refuses that report.
 
 Each gap is one greppable line and a directive:
 
@@ -59,3 +67,24 @@ prior gaps that matched the current code.
 the owned files in place for the run and puts them back after it (and at the
 start of the next run, if one was killed). See the
 [repository README](https://github.com/STUDITEMPS/sibyl#readme) for the full output and the timings.
+
+## Background checks
+
+```sh
+dart run sibyl_gaps start --package . --only lib/cart.dart
+dart run sibyl_gaps watch --log <path>
+dart run sibyl_gaps stop --log <path>
+```
+
+`start` prints a process ID and a unique log path. Pass that path to
+`watch` to wait for new gaps, failures or `done exit=<code>`. Repeat
+until you see `done`. The number on that line is the check's exit code.
+A live gap is provisional because the baseline may still fail. Use the
+final report from a completed check (exit 0 or 1) for coverage.
+The watcher exits 0 for events and 1 if the process died without writing
+`done`. Read the log for directives and the report directory. To reread
+from a line and reset the cursor, pass `--from-line <n>` (one-based).
+
+Use `stop` only to cancel a run. It waits for the worker to finish cleanup.
+A cancelled check reports exit 130. Both commands accept `--pid <n>` as an
+extra check against the log. Only one CLI check can use a package at a time.
