@@ -191,6 +191,14 @@ void main() {
       expect(stderr, contains("owns 'lib/no.dart'"));
     });
 
+    test('a directory in owns names the offending entry', () async {
+      File(p.join(package.path, 'test/fee_test.dart'))
+          .writeAsStringSync(_oracle.replaceFirst('lib/fee.dart#fee', 'lib/'));
+      final (code, _, stderr) = await gaps();
+      expect(code, 2);
+      expect(stderr, contains("owns 'lib/', which names a directory"));
+    });
+
     test('a directory without a pubspec exits 2', () async {
       File(p.join(package.path, 'pubspec.yaml')).deleteSync();
       final (code, _, stderr) = await gaps();

@@ -153,8 +153,9 @@ final class const OwnedRange({
 /// declaration that the file does not have.
 List<OwnedRange> ownedRanges(
   List<OracleOwns> oracles,
-  String? Function(String path) readFile,
-) {
+  String? Function(String path) readFile, {
+  bool Function(String path)? isDirectory,
+}) {
   final ranges = <OwnedRange>[];
   for (final oracle in oracles) {
     final at = '${oracle.testFile}:${oracle.line}';
@@ -163,6 +164,12 @@ List<OwnedRange> ownedRanges(
       final rawFile = hash < 0 ? entry : entry.substring(0, hash);
       final symbol = hash < 0 ? null : entry.substring(hash + 1);
       final file = p.posix.normalize(rawFile);
+      if (_isInPackage(file) && (isDirectory?.call(file) ?? false)) {
+        throw Refusal(
+          "$at: oracle '${oracle.id}' owns '$entry', which names a directory",
+          fix: "name a Dart file, e.g. 'lib/x.dart'",
+        );
+      }
       final source = _isInPackage(file) && file.endsWith('.dart')
           ? readFile(file)
           : null;

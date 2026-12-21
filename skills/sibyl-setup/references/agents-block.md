@@ -3,7 +3,7 @@
 `sibyl-setup` step 4 adds the block below to the repository's `AGENTS.md` (or `CLAUDE.md`). Copy everything between the markers, markers included. On an upgrade, replace everything between the markers and keep the rest of the file. Fill in the three placeholders in the last bullet once their values exist (step 7); if lint is not available, replace the lint bullet with "Lint: not available here (<the reason>)."
 
 ```md
-<!-- BEGIN sibyl (template 1) -->
+<!-- BEGIN sibyl (template 2) -->
 
 ## Oracle tests
 
@@ -21,7 +21,7 @@ This repository tests its design with sibyl. An oracle captures the code's desig
 - **Build the strongest model the laws need.** Compare every observable result they speak about. The model states the rule a user relies on, never the code's algorithm, even when the docs describe that algorithm. It calls no production functions, methods or constructors; types and constants are allowed. Give each law a calibration: a wrong answer the check must reject.
 - **Replay from the printed line.** A campaign failure prints `dart run sibyl:replay dart <suite> '<name>' <seed>` (use `flutter` in place of `dart` after `sibyl:replay` for widget oracles). Run it from the package root. Ignore hegel's "add reproduce: to your hegelTest() call" hint: it does not apply to sibyl.
 - **Green is not done.** After the oracles pass, run the gap check. A gap is a change to the owned code that no law notices. There are no equivalent mutants: never call one equivalent, and never count a Timeout as a kill. Widen the histories or the check until the oracle sees it. Stop when the gap check exits 0, or when every remaining gap has a reason recorded in the oracle's `limits` (it is still open, and reported as open).
-- **The gap check takes minutes.** Start it in the background with output to a log at a path of its own (never a fixed path under `/tmp`), read the new lines every few seconds, and stop it only by the process ID you recorded, never by name.
+- **Long gap checks.** Use `dart run sibyl_gaps start --package .`, save the printed log path and run `dart run sibyl_gaps watch --log <path>` until it reports `done exit=<code>` or an unexpected exit. Cancel only with `dart run sibyl_gaps stop --log <path>`. Leave owned files untouched until the run ends.
 - **Report classes of bugs:** the rule broken, and the measured share of generated histories that break it. Never call one minor.
 
 **Skills.**

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
+import 'package:sibyl_gaps/src/background.dart';
 import 'package:sibyl_gaps/src/engine.dart';
 import 'package:sibyl_gaps/src/errors.dart';
 import 'package:sibyl_gaps/src/owns.dart';
@@ -16,6 +17,9 @@ final class const GapsOptions({
 
   /// The one owned `lib/` file to mutate, relative to [package].
   final String? only,
+
+  /// Run the selected oracles once without measuring mutation coverage.
+  final bool noMutants = false,
 
   /// Completed report directory whose surviving mutants to judge again.
   final String? gapsOf,
@@ -32,6 +36,11 @@ final class const GapsOptions({
 ArgParser gapsArgParser() => ArgParser()
   ..addOption('package', help: 'The package whose oracles are judged.')
   ..addOption('only', help: 'Mutate only this owned lib/ file.')
+  ..addFlag(
+    'no-mutants',
+    negatable: false,
+    help: 'Run the selected oracles once without testing coverage. Ignores --gaps-of.',
+  )
   ..addOption('gaps-of', help: 'Rerun the gaps of an earlier report directory.')
   ..addOption('out', help: 'Where the reports go. Default: a fresh temp dir.')
   ..addOption('flutter-root', help: 'The Flutter SDK of a Flutter package.')
@@ -54,13 +63,21 @@ Future<int> gapsMain(
   final parser = gapsArgParser();
   final GapsOptions options;
   try {
-    final parsed = parser.parse(args);
+    if (args.firstOrNull == 'watch' || args.firstOrNull == 'stop') {
+      return await controlCheck(args.first, args.sublist(1), stdoutSink);
+    }
+    final start = args.firstOrNull == 'start';
+    final parsed = parser.parse(start ? args.sublist(1) : args);
     if (parsed.flag('help')) {
       stdoutSink
         ..writeln(
-          'Usage: sibyl_gaps --package <dir> [--only <lib file>] [--gaps-of <dir>] '
+          'Usage: sibyl_gaps [start] --package <dir> [--only <lib file>] [--no-mutants] [--gaps-of <dir>] '
           '[--out <dir>] [--flutter-root <dir>]',
         )
+        ..writeln(
+          '       sibyl_gaps watch --log <path> [--pid <pid>] [--from-line <n>]',
+        )
+        ..writeln('       sibyl_gaps stop --log <path> [--pid <pid>]')
         ..writeln(parser.usage);
       return 0;
     }
@@ -68,13 +85,21 @@ Future<int> gapsMain(
     if (package == null || parsed.rest.isNotEmpty) {
       throw const FormatException('give --package <dir> and nothing else');
     }
+    if (start) return await startCheck(args.sublist(1), stdoutSink);
     options = GapsOptions(
       package: package,
       only: parsed.option('only'),
+      noMutants: parsed.flag('no-mutants'),
       gapsOf: parsed.option('gaps-of'),
       out: parsed.option('out'),
       flutterRoot: parsed.option('flutter-root'),
     );
+  } on Refusal catch (refusal) {
+    stderrSink.writeln(refusal);
+    return refusal.exitCode;
+  } on IOException catch (error) {
+    stderrSink.writeln('sibyl_gaps: refused: $error');
+    return 2;
   } on FormatException catch (error) {
     stderrSink
       ..writeln('sibyl_gaps: ${error.message}')
@@ -93,6 +118,8 @@ Future<int> gapsMain(
   } on Refusal catch (refusal) {
     stderrSink.writeln(refusal);
     return refusal.exitCode;
+  } on Stopped {
+    return 130;
   } on InternalError catch (error) {
     stderrSink.writeln(error);
     return error.exitCode;
@@ -103,6 +130,9 @@ Future<int> gapsMain(
     return 3;
   }
 }
+
+// POSIX file locks exclude other processes, but allow another call in this isolate.
+final _activePackages = <String>{};
 
 /// Scans the oracles of [GapsOptions.package], mutation tests the owned
 /// ranges with [runMutants] and classifies the mutants. Writes `plan.json`,
@@ -125,47 +155,77 @@ Future<GapReport> findGaps(
       fix: 'pass the root directory of a Dart package as --package',
     );
   }
-  final testCommand = testCommandFor(
-    pubspec: pubspec.readAsStringSync(),
-    flutterRootOption: options.flutterRoot,
-    environment: environment,
-    dartExecutable: dartExecutable,
+  // Every run shares the generated driver and backups in this package.
+  final lockFile = File(
+    p.join(package, '.dart_tool', 'sibyl_gaps', 'run.lock'),
   );
-  final (:owned, :plan) = _scan(package, options.only, out);
+  lockFile.parent.createSync(recursive: true);
+  const busy = Refusal(
+    'another gap check is using this package',
+    fix: 'wait for it to finish or stop it with its log',
+  );
   final realPackage = Directory(package).resolveSymbolicLinksSync();
-  final keys = options.gapsOf == null
-      ? null
-      : _previousGapKeys(options.gapsOf!, realPackage);
-  final unmatched = keys?.toSet();
+  if (!_activePackages.add(realPackage)) throw busy;
+  RandomAccessFile? lock;
+  try {
+    lock = lockFile.openSync(mode: FileMode.append);
+    try {
+      lock.lockSync();
+    } on FileSystemException {
+      throw busy;
+    }
+    final testCommand = testCommandFor(
+      pubspec: pubspec.readAsStringSync(),
+      flutterRootOption: options.flutterRoot,
+      environment: environment,
+      dartExecutable: dartExecutable,
+    );
+    restoreBackups(package);
+    final (:owned, :plan, :oracles) = _scan(package, options.only, out);
+    final keys = options.noMutants || options.gapsOf == null
+        ? null
+        : _previousGapKeys(options.gapsOf!, realPackage);
+    final unmatched = keys?.toSet();
 
-  final outPath = _outDir(options);
-  File(p.join(outPath, 'plan.json')).writeAsStringSync(plan.encode());
-  final mutants = await runMutants(
-    package: package,
-    plan: plan,
-    owned: owned,
-    testCommand: testCommand,
-    flutter: usesFlutter(pubspec.readAsStringSync()),
-    outPath: outPath,
-    err: err,
-    environment: environment,
-    selectedKeys: keys,
-    unmatchedKeys: unmatched,
-  );
-  final selection = keys == null
-      ? null
-      : 'Reran ${keys.length - unmatched!.length} of ${keys.length} earlier '
-            'gap(s). ${unmatched.length} had no match in the selected code.';
-  if (selection != null) out.writeln('sibyl_gaps: $selection');
-  final report = classify(mutants, owned, libFiles: _dartFiles(package, 'lib'));
-  _writeReports(
-    report,
-    outPath,
-    out,
-    package: realPackage,
-    selection: selection,
-  );
-  return report;
+    final outPath = _outDir(options);
+    File(p.join(outPath, 'plan.json')).writeAsStringSync(plan.encode());
+    final mutants = await runMutants(
+      package: package,
+      plan: plan,
+      owned: owned,
+      testCommand: testCommand,
+      flutter: usesFlutter(pubspec.readAsStringSync()),
+      outPath: outPath,
+      err: err,
+      environment: environment,
+      noMutants: options.noMutants,
+      baselineOracles: keys == null ? oracles : const [],
+      selectedKeys: keys,
+      unmatchedKeys: unmatched,
+    );
+    final selection = keys == null
+        ? null
+        : 'Reran ${keys.length - unmatched!.length} of ${keys.length} earlier '
+              'gap(s). ${unmatched.length} had no match in the selected code.';
+    if (selection != null) out.writeln('sibyl_gaps: $selection');
+    final report = classify(
+      mutants,
+      owned,
+      libFiles: _dartFiles(package, 'lib'),
+      noMutants: options.noMutants,
+    );
+    _writeReports(
+      report,
+      outPath,
+      out,
+      package: realPackage,
+      selection: selection,
+    );
+    return report;
+  } finally {
+    _activePackages.remove(realPackage);
+    lock?.closeSync();
+  }
 }
 
 Set<String> _previousGapKeys(String directory, String package) {
@@ -180,6 +240,12 @@ Set<String> _previousGapKeys(String directory, String package) {
     throw Refusal('--gaps-of $directory has no readable gaps.json', fix: fix);
   } on FormatException {
     throw Refusal('--gaps-of $directory has invalid gaps.json', fix: fix);
+  }
+  if (report case {'noMutants': true}) {
+    throw Refusal(
+      '--gaps-of $directory ran with --no-mutants',
+      fix: 'pass a report from a run that judged mutants',
+    );
   }
   if (report case {
     'version': 1,
@@ -212,7 +278,7 @@ String _outDir(GapsOptions options) => p.normalize(
 /// The owned ranges of the oracles in the `*_test.dart` files of [package],
 /// and the plan that mutates them, restricted to [only]. Writes a warning
 /// to [out] for each oracle that owns nothing.
-({List<OwnedRange> owned, MutantPlan plan}) _scan(
+({List<OwnedRange> owned, MutantPlan plan, List<OracleOwns> oracles}) _scan(
   String package,
   String? only,
   StringSink out,
@@ -231,8 +297,22 @@ String _outDir(GapsOptions options) => p.normalize(
   final owned = ownedRanges(oracles, (path) {
     final file = File(p.join(package, path));
     return file.existsSync() ? file.readAsStringSync() : null;
-  });
-  return (owned: owned, plan: _restrict(buildPlan(owned), only));
+  }, isDirectory: (path) => Directory(p.join(package, path)).existsSync());
+  final plan = _restrict(buildPlan(owned), only);
+  if (only == null) return (owned: owned, plan: plan, oracles: oracles);
+  final file = plan.targets.single.file;
+  final owners = {
+    for (final range in owned)
+      if (range.file == file) (range.testFile, range.id),
+  };
+  return (
+    owned: owned,
+    plan: plan,
+    oracles: [
+      for (final oracle in oracles)
+        if (owners.contains((oracle.testFile, oracle.id))) oracle,
+    ],
+  );
 }
 
 /// Writes `summary.md` and `gaps.json` of [report] to [outPath], and the gap

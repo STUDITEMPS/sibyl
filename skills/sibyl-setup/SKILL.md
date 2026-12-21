@@ -114,25 +114,26 @@ First run the oracles themselves: `dart test test/oracle/` (or `flutter test tes
 Then run the gap check on the owned source, from the package root:
 
 ```sh
-dart run sibyl_gaps --package . [--only lib/<owned file>.dart] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
+dart run sibyl_gaps --package . [--only lib/<owned file>.dart] [--no-mutants] [--gaps-of <report dir>] [--out <dir>] [--flutter-root <dir>]
 ```
 
-- `--only` mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file. After strengthening its laws, use `--gaps-of <report dir>` to judge just the earlier report’s surviving mutants, then run a full check.
+- `--no-mutants` runs the oracles once on unchanged code. It ignores `--gaps-of`. Its report cannot seed a rerun or establish coverage. Always run the mutation check before declaring gaps closed.
+- `--only` runs the selected file's owners even if there are no mutants. It mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file. After strengthening its laws, use `--gaps-of <report dir>` to judge just the earlier report’s surviving mutants, then run a full check.
 - `--out` keeps the reports where you say; by default they go to a fresh temp directory, printed at the end. Nothing is written into the repository.
 - `--flutter-root` names the Flutter SDK of a Flutter package when neither `FLUTTER_ROOT` nor the Dart that runs the command (`<flutter>/bin/cache/dart-sdk/bin/dart`) tells it.
 - Without `sibyl_gaps` as a dev dependency, run it from a sibyl checkout: `cd <sibyl>/packages/sibyl_gaps && dart run sibyl_gaps --package <abs path of the package>`.
 - sibyl_gaps writes the owned files **in place** for the run (every mutant built in behind a switch) and puts them back after it, or at the start of the next run if one was killed. Tell the developer before the first run, and do not edit the owned files while it runs.
 
-What it does: it scans the oracle files' `owns:`, writes `plan.json` (each owned file and its owner test files), runs the owner test files twice and refuses unless both runs are green and identical, then runs every mutant of the owned ranges in that same start: only the owner laws of each mutant, fail-fast, each mutant limited to 5 seconds plus 20 times the baseline. A run takes seconds on most files, but a cold compile of a large app can take a minute or more, and your shell may hand you its output only when it ends. So start it in the background with its output going to a log of its own, record its process ID, and read the new lines every few seconds:
+What it does: it scans the oracle files' `owns:`, writes `plan.json` (each owned file and its owner test files), runs the owner test files twice and refuses unless both runs are green and identical, then runs every mutant of the owned ranges in that same start: only the owner laws of each mutant, fail-fast, each mutant limited to 5 seconds plus 20 times the baseline.
+
+For a long check, start it in the background and save the log path it prints.
 
 ```sh
-LOG=$(mktemp "${TMPDIR:-/tmp}/sibyl-gaps-$(basename "$PWD").XXXXXX")
-( dart run sibyl_gaps --package . --only lib/cart.dart; echo "sibyl_gaps: exit $?" ) > "$LOG" 2>&1 &
-PID=$!
-grep -n '^sibyl_gaps: \|^fix: ' "$LOG"
+dart run sibyl_gaps start --package . --only lib/cart.dart
+dart run sibyl_gaps watch --log <path>
 ```
 
-Other agents may run the gap check on the same machine at the same time, so never use a fixed path under `/tmp` for a log. If your shell does not keep variables between commands, write the path and the process ID to a file in your scratch directory. Stop a run only by the process ID you recorded, never by name (`pkill -f sibyl_gaps` kills other people's runs too).
+Let `watch` block until it prints a gap, a failure or `done exit=<code>`. Treat live gaps as provisional until the check finishes with exit 0 or 1. Read the log for details and directives. If there is no `done` yet and the worker is still running, call `watch` again. It resumes automatically. Use the exit code printed after `done` for the check. If the watcher reports `exited without done`, treat the check as incomplete. To cancel, run `dart run sibyl_gaps stop --log <path>` and wait for cleanup. A cancelled check reports exit 130. Never stop processes by name.
 
 Read the output and the exit code:
 

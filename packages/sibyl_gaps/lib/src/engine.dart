@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:sibyl_gaps/src/background.dart';
 import 'package:sibyl_gaps/src/driver_source.dart';
 import 'package:sibyl_gaps/src/errors.dart';
 import 'package:sibyl_gaps/src/owns.dart';
@@ -44,11 +45,20 @@ final class _Job(
   final String file,
   final SourceMutant mutant,
   final String key,
-  final List<String> owners,
-  final List<int> suites,
+  final Map<int, Set<String>> owners,
 ) {
   String? status;
+
+  String get milestone =>
+      'sibyl_gaps: provisional gap survived '
+      '$file:L${mutant.line}:C${mutant.column} ${mutant.mutator} '
+      'owners=${owners.values.expand((ids) => ids).toSet().join(',')}';
 }
+
+List<Map<String, Object>> _encodeOwners(Map<int, Set<String>> owners) => [
+  for (final entry in owners.entries)
+    {'suite': entry.key, 'ids': entry.value.toList()},
+];
 
 /// Mutation tests the owned ranges of [plan] with the mutants built in, in
 /// as few starts of the test runner as it takes, and returns every mutant
@@ -67,6 +77,8 @@ Future<List<Mutant>> runMutants({
   required String outPath,
   required StringSink err,
   required Map<String, String> environment,
+  bool noMutants = false,
+  List<OracleOwns> baselineOracles = const [],
   Set<String>? selectedKeys,
   Set<String>? unmatchedKeys,
   RunStats? stats,
@@ -74,17 +86,20 @@ Future<List<Mutant>> runMutants({
   final run = stats ?? RunStats();
   run.total.start();
   final work = Directory(p.join(package, '.dart_tool', 'sibyl_gaps'));
-  restoreBackups(package);
   work.createSync(recursive: true);
   final packageName = _packageName(package);
 
   final sources = <String, String>{};
   final jobs = <_Job>[];
-  final suites = <String>[];
+  // File selections include laws even when they have no mutable sites.
+  // A keyed rerun adds only the suites and laws of matching jobs below.
+  final suites = {for (final oracle in baselineOracles) oracle.testFile}
+      .toList();
   var nextId = 0;
   for (final target in plan.targets) {
     final source = File(p.join(package, target.file)).readAsStringSync();
     sources[target.file] = source;
+    if (noMutants) continue;
     final ranges = [
       for (final range in owned)
         if (range.file == target.file) range,
@@ -118,27 +133,35 @@ Future<List<Mutant>> runMutants({
       if (selectedKeys != null && !selectedKeys.contains(key)) continue;
       unmatchedKeys?.remove(key);
       run.generated++;
-      final owners = {
-        for (final range in ranges)
-          if (range.contains(target.file, mutant.line)) range.id,
-      }.toList()..sort();
-      final tests = {
-        for (final range in ranges)
-          if (range.contains(target.file, mutant.line)) range.testFile,
-      };
-      jobs.add(
-        _Job(target.file, mutant, key, owners, [
-          for (final test in tests) _indexOf(suites, test),
-        ]),
-      );
+      final owners = <int, Set<String>>{};
+      for (final range in ranges) {
+        if (range.contains(target.file, mutant.line)) {
+          final index = _indexOf(suites, range.testFile);
+          (owners[index] ??= {}).add(range.id);
+        }
+      }
+      jobs.add(_Job(target.file, mutant, key, owners));
     }
   }
-  err.writeln(
-    'sibyl_gaps: ${jobs.length} mutant(s) in owned ranges of '
-    '${plan.files.join(' ')} (${run.outsideOwned} outside owned ranges '
-    'not generated)',
-  );
+  if (!noMutants) {
+    err.writeln(
+      'sibyl_gaps: ${jobs.length} mutant(s) in owned ranges of '
+      '${plan.files.join(' ')} (${run.outsideOwned} outside owned ranges '
+      'not generated)',
+    );
+  }
 
+  // IDs are local to a suite. A copy may own a different source file.
+  final baselineOwners = <int, Set<String>>{};
+  for (final oracle in baselineOracles) {
+    (baselineOwners[suites.indexOf(oracle.testFile)] ??= {}).add(oracle.id);
+  }
+  for (final job in jobs) {
+    for (final entry in job.owners.entries) {
+      (baselineOwners[entry.key] ??= {}).addAll(entry.value);
+    }
+  }
+  final log = backgroundLog;
   final excluded = <String, Set<int>>{
     for (final file in plan.files) file: <int>{},
   };
@@ -153,7 +176,7 @@ Future<List<Mutant>> runMutants({
   try {
     for (var attempt = 1; ; attempt++) {
       final schemata = <String, Schemata>{};
-      for (final file in plan.files) {
+      for (final file in jobs.map((job) => job.file).toSet()) {
         schemata[file] = buildSchemata(sources[file]!, [
           for (final job in jobs)
             if (job.file == file) job.mutant,
@@ -166,7 +189,7 @@ Future<List<Mutant>> runMutants({
             job,
       ];
       if (pending.isEmpty) {
-        if (jobs.isEmpty || mode != null) break;
+        if (suites.isEmpty || mode != null) break;
         // A selection of initializers or part files still needs a baseline
         // before any mutant is run in a separate process.
         restoreBackups(package);
@@ -187,17 +210,20 @@ Future<List<Mutant>> runMutants({
         jobsPath: jobsPath,
         resultsPath: resultsPath,
       );
-      final allOwners = {for (final job in jobs) ...job.owners}.toList()
-        ..sort();
       File(jobsPath).writeAsStringSync(
         jsonEncode({
+          'noMutants': noMutants,
           'mode': mode,
           'limitMs': limitMs,
-          'baselineOwners': allOwners,
-          'baselineSuites': [for (var i = 0; i < suites.length; i++) i],
+          'baselineOwners': _encodeOwners(baselineOwners),
+          'log': ?log,
           'mutants': [
             for (final job in pending)
-              {'id': job.mutant.id, 'owners': job.owners, 'suites': job.suites},
+              {
+                'id': job.mutant.id,
+                'owners': _encodeOwners(job.owners),
+                if (log != null) 'milestone': job.milestone,
+              },
           ],
         }),
       );
@@ -256,7 +282,7 @@ Future<List<Mutant>> runMutants({
       }
       final (:own, :functions) = _compileErrors(
         started.output,
-        plan.files,
+        schemata.keys.toList(),
         schemata,
       );
       if ((own.isEmpty && functions.isEmpty) || attempt > 6) {
@@ -295,11 +321,15 @@ Future<List<Mutant>> runMutants({
           .writeAsStringSync(job.mutant.applyTo(sources[job.file]!));
       job.status = await _runOne(
         testCommand: testCommand,
-        tests: [for (final index in job.suites) suites[index]],
+        tests: [for (final index in job.owners.keys) suites[index]],
         package: package,
         environment: environment,
         file: job.file,
       );
+      if (job.status == survived && log != null) {
+        File(log)
+            .writeAsStringSync('${job.milestone}\n', mode: FileMode.append);
+      }
       if (job.status == compileError) run.compileErrors++;
     }
     run.inOneByOne.stop();
@@ -332,7 +362,7 @@ Future<List<Mutant>> runMutants({
   ];
   File(p.join(outPath, 'mutation.json'))
       .writeAsStringSync(_mutationReport(plan.files, sources, mutants));
-  err.writeln('sibyl_gaps: ${run.describe()}');
+  if (!noMutants) err.writeln('sibyl_gaps: ${run.describe()}');
   return mutants;
 }
 
@@ -486,9 +516,10 @@ Future<_Started> _startDriver({
       process.kill(ProcessSignal.sigkill);
     }
   });
-  final exitCode = await process.exitCode;
+  final exitCode = await runnerExit(process);
   watchdog.cancel();
   await done;
+  checkStopped();
   return _Started(exitCode, output.toString(), stalled: stalled);
 }
 
@@ -547,7 +578,7 @@ Future<String> _runOne({
     process.stdout.transform(utf8.decoder).forEach(output.write),
     process.stderr.transform(utf8.decoder).forEach(output.write),
   ]);
-  final exit = await process.exitCode.timeout(
+  final exit = await runnerExit(process).timeout(
     const Duration(minutes: 2),
     onTimeout: () {
       process.kill(ProcessSignal.sigkill);
@@ -555,6 +586,7 @@ Future<String> _runOne({
     },
   );
   await done;
+  checkStopped();
   if (exit == -1) return timeout;
   if (exit == 0) return survived;
   final compile = compileErrorLine.allMatches(output.toString()).any((match) {
@@ -629,6 +661,7 @@ Future<Process> _start(
   required Map<String, String> environment,
 }) async {
   try {
+    checkStopped();
     return await Process.start(
       testCommand.first,
       [...testCommand.sublist(1), ...args],
