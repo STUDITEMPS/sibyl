@@ -40,7 +40,7 @@ Open this file when one of these happens. Each entry says what to do, and what t
 
 **The gap check refuses with exit 2.** It prints `sibyl_gaps: refused: <cause>` and one `fix:` line. Do what the `fix:` line says, then run again. The most common causes: an `owns:` that is not a list of string literals written at that call (a shared `const` list passed by name is refused too), or names a missing file or declaration; an owner test file that fails, or passes only sometimes, on the unchanged code; a Flutter SDK that cannot be found or started.
 
-**The gap check reports many `indeterminate` mutants.** Each mutant gets 5 seconds plus 20 times the owner laws' time on unchanged code. A mutant that makes a campaign loop or crawl, above all a widget campaign, runs out of it. Make the driver faster first (no real delays, fewer pumps, smaller widget trees). Lowering `runs` is a weakening: do it only with its reason stated in the change, and only when examples still reach every boundary the law needs.
+**The gap check reports many `gap timeout` lines.** Each mutant gets 10 seconds. Use the replay command in `summary.md` to time the pending test on unchanged code. Make the driver faster first (no real delays, fewer pumps, smaller widget trees). Lowering `runs` weakens the check. Explain why and make sure examples still reach every boundary the law needs.
 
 ## Probes
 

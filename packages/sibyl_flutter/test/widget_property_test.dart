@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sibyl/sibyl.dart';
@@ -102,6 +104,34 @@ void main() {
             expected: [for (final e in expected) ('throws', e)],
           ) ??
           pass,
+    );
+  });
+
+  group('a mutant keeps judging passing widget histories', () {
+    var checked = 0;
+    tearDown(() => expect(checked, greaterThan(1)));
+
+    // Match the zone in which the gap driver declares a mutant's tests.
+    runZoned(
+      () => oracleWidgetProperty<int, int>(
+        id: 'echo',
+        law: const Law(statement: 'echo', authority: 'test', limits: 'none'),
+        owns: const [],
+        generated: integers(min: 0, max: 999),
+        runs: 5,
+        model: (n) => n,
+        driver: (tester, n, observe) async => observe('echo', n),
+        check: (n, observations, expected) {
+          checked++;
+          return differs(
+                'echo',
+                actual: observations.single.value,
+                expected: expected,
+              ) ??
+              pass;
+        },
+      ),
+      zoneValues: {#sibylGapsMutant: true},
     );
   });
 

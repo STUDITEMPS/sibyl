@@ -67,6 +67,12 @@ Future<void> _runCampaign<H>(
   (TestCase tc) => body(tc.draw<H>(generator, label: 'history')),
   seed: seed,
   testCases: runs,
+  // The gaps driver sets this only inside a mutant copy. Ordinary
+  // campaigns and the unchanged baseline keep hegel's full diagnostics.
+  phases: Zone.current[#sibylGapsMutant] == true
+      ? (Phase.values.toSet()..remove(Phase.shrink))
+      : null,
+  reportMultipleFailures: Zone.current[#sibylGapsMutant] == true ? false : null,
   // Every campaign is named `generated`; key hegel's failure database by the
   // full test name so properties don't replay each other's examples.
   databaseKey: TestHandle.current.name,

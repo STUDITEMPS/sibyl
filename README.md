@@ -205,7 +205,9 @@ has `sibyl_gaps` as a dev dependency.
   each function body with mutants gets a copy per mutant behind a switch.
   One start of the test runner compiles that once, runs the owner tests
   twice on unchanged code (refusing a red or flaky baseline), then runs only
-  the owner laws of each mutant, fail-fast, each mutant in a fresh isolate.
+  the owner tests that reached the mutated function. It runs batches in
+  fresh isolates and confirms a kill by running that batch on unchanged code.
+  Calibrations run only on unchanged code.
   Oracles that need the root isolate (the Flutter test binding) run there,
   with the baseline run again after every kill. The files are put back
   afterwards, and by the next run if a run is killed.
@@ -250,7 +252,7 @@ has `sibyl_gaps` as a dev dependency.
 - `--out` (default: a fresh temp dir) receives `plan.json`, `mutation.json`,
   `summary.md` and `gaps.json`. `--flutter-root` names the Flutter SDK of a
   Flutter package when neither `FLUTTER_ROOT` nor the running Dart tells it.
-- `--gaps-of <report dir>` reruns the surviving mutants from a completed
+- `--gaps-of <report dir>` reruns survivors and timeout gaps from a completed
   report with mutant keys for this package. The report says how many matched
   the current code. Use a full run to judge changes outside that selection.
 
@@ -272,14 +274,18 @@ One greppable line per gap, each followed by a directive:
 sibyl_gaps: gap survived lib/x.dart:L12:C5 <mutatorName> '<original>' -> '<replacement>' owners=<id>[,<id>]
 ```
 
-Then `outside-owned` (info), `indeterminate ... (Timeout)`,
+A mutant that spends 10 seconds running tests without a kill gives a
+`gap timeout` line and a replay command in `summary.md`. See
+[how mutants are judged](packages/sibyl_gaps/README.md#how-mutants-are-judged).
+
+Then `outside-owned` (info), `indeterminate` (timeouts without a known budget),
 `warning: unowned <file>` and a count line. A refusal prints
 `sibyl_gaps: refused: <cause>` and one `fix:` line.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Completed, no owned survivors |
-| 1 | Owned survivors remain |
+| 0 | Completed, no owned gaps |
+| 1 | Owned survivors or timeout gaps remain |
 | 2 | Refused (bad arguments, non-literal or missing `owns:`, a red or unstable baseline, a test runner that cannot start) |
 | 3 | Internal error |
 
@@ -355,7 +361,13 @@ The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
 Ported from [TanStack/oracles](https://github.com/TanStack/oracles) at commit
 `3091a9ea5027a847681e0f7e30bf7352851d3b13` (@tanstack/oracles 0.0.4).
 
-Last reviewed on 2026-12-21 through upstream
+Last reviewed on 2026-12-22 through upstream
+[`30ccd1c`](https://github.com/TanStack/oracles/commit/30ccd1cbecde855ea2954d48268aea583bdc03c1)
+(@tanstack/oracles 0.0.8). Sibyl adopted the
+[mutant judging changes](https://github.com/TanStack/oracles/pull/484)
+at function granularity. The Node evidence cache has no Dart counterpart.
+
+The 2026-12-21 review covered upstream
 [`442421d`](https://github.com/TanStack/oracles/commit/442421d09b95ef231b358308218a1085ec9b3524)
 (@tanstack/oracles 0.0.7). Sibyl adopted the
 [baseline selection](https://github.com/TanStack/oracles/pull/467),

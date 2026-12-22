@@ -164,7 +164,7 @@ A history is the `H` value an oracle judges: one input, or a list of actions. Ex
 
 - **Cover every critical state with an example.** Never raise `runs` to reach a state.
 - **Start `runs` at 100** (the default) for a fast synchronous driver; 100 runs of a pure-Dart stack oracle take about 0.2 s. Start at 25 to 50 for a driver that awaits I/O or pumps widgets.
-- **Keep it fast.** The gap check runs the owner laws once per mutant, and gives each mutant 5 seconds plus 20 times the baseline: a law that is slow on some mutant is a Timeout, which is indeterminate, never a kill. Aim for each oracle file to finish in a few seconds. Lower `runs` before you remove a dimension.
+- **Keep it fast.** A mutant gets 10 seconds across batches of reaching owner tests. Examples go first, then generated campaigns, then determinism checks. Calibrations run only on unchanged code. Aim for each oracle file to finish in a few seconds.
 - **Lowering `runs`, or removing an example, is a weakening.** Give its reason in the change.
 - **Seeds.** Each run picks a random seed and prints it; `SIBYL_SEED=<n>` replays it. Fixed-seed campaigns are deferred: a failure that only a random seed finds is a gap until its shrunk history is kept as an example.
 
@@ -222,7 +222,7 @@ For a defect fix, do not change production before step 1. A later run does not m
 
 ## 8. Close every gap
 
-Run the gap check on the owned code (`dart run sibyl_gaps --package . [--only lib/<file>.dart]`; `sibyl-setup` step 7 has the details), then work from its report. Exit 0: no owned survivors. Exit 1: owned survivors remain. Exit 2 is a refusal: do what its `fix:` line says. Exit 3 is an internal error, a bug in sibyl_gaps: report it with its stderr, and do not change the oracle. Each gap prints one line and one directive:
+Run the gap check on the owned code (`dart run sibyl_gaps --package . [--only lib/<file>.dart]`; `sibyl-setup` step 7 has the details), then work from its report. Exit 0: no owned gaps. Exit 1: owned survivors or timeout gaps remain. Exit 2 is a refusal: do what its `fix:` line says. Exit 3 is an internal error, a bug in sibyl_gaps: report it with its stderr, and do not change the oracle. Each gap prints one line and one directive:
 
 ```text
 sibyl_gaps: gap survived lib/shipping.dart:L5:C13 <mutatorName> '<original>' -> '<replacement>' owners=shipping.free-threshold
@@ -242,7 +242,7 @@ Do what the directive says, within the rules below.
 - **Never propose an exit.** If a gap can be neither killed nor removed, it is a framework bug. Stop work on that gap, report its line and evidence to the developer, and keep working on the other gaps.
 - **Validity follows the types.** A mutant is judged over the domain that the Dart types admit, so `int` includes negatives and `double` includes `NaN` and `-0.0`. A narrower domain stated only in the law's prose, such as "positive totals", does not make a mutant invalid. Cover the type's whole domain, or narrow the type.
 - **Never write "equivalent" or "needs a maintainer's decision" in your report.** For a survivor you cannot kill, give the histories you tried and what they showed, and follow its directive.
-- **`indeterminate` (Timeout) is not a kill.** A mutant that makes production loop forever shows as a Timeout; report it as a known limitation, not an oracle gap. Many Timeouts mean the oracle is too slow for the gap check's time limit: make it faster.
+- **A timeout leaves a gap.** Use the replay command in `summary.md` to time the pending test. Add an earlier example, improve the generator or add a check that rejects the change. Report a looping mutant as an open timeout gap.
 - **`compile-error` mutants are counted only.** They judged nothing.
 - **Few mutants are weak evidence.** sibyl_gaps has a fixed set of mutators. If it generates few mutants for an owned function, or none on a law's decisions (such as a return expression), write hand mutants for the laws it misses: change one decision in production, run the oracle, and restore it.
 - **Three or more gaps in one function** fire the design grammar trigger (step 1). Stop, run the design grammar, and write its parts list for that function before you add a history. Adding histories first is the shortcut "Skipped design grammar".

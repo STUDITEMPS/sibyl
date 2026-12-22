@@ -265,7 +265,13 @@ Future<void> Function(Oracle<H, E> oracle, H history) campaignBody<H, E>(
 ) {
   var announced = false;
   String? originalFailure;
-  return (oracle, history) {
+  // Hegel can ask for more draws to reproduce a failure even without
+  // shrinking. A mutant needs just the first failing judgement.
+  (Object, StackTrace)? failure;
+  return (oracle, history) async {
+    if (failure case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
     if (!announced) {
       announced = true;
       // Deliberate output: sibyl prints every campaign's seed and replay
@@ -276,15 +282,20 @@ Future<void> Function(Oracle<H, E> oracle, H history) campaignBody<H, E>(
         'replay: ${replayLine(oracle, seed: seed)}',
       );
     }
-    return checkHistory(
-      oracle,
-      history,
-      seed: seed,
-      firstFailure: (failure) {
-        originalFailure ??= failure;
-        return originalFailure == failure ? null : originalFailure;
-      },
-    );
+    try {
+      await checkHistory(
+        oracle,
+        history,
+        seed: seed,
+        firstFailure: (failure) {
+          originalFailure ??= failure;
+          return originalFailure == failure ? null : originalFailure;
+        },
+      );
+    } on Object catch (error, stack) {
+      if (Zone.current[#sibylGapsMutant] == true) failure = (error, stack);
+      rethrow;
+    }
   };
 }
 

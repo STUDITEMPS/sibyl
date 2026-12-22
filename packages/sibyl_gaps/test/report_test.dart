@@ -68,8 +68,31 @@ void main() {
       expect(places(report.outsideOwned), ['lib/stack.dart:L20:C36']);
     });
 
-    test('a Timeout is indeterminate, even inside an owned range', () {
+    test('an external Timeout has no known budget', () {
       expect(places(report.indeterminate), ['lib/stack.dart:L13:C5']);
+    });
+
+    test('running out of copy time leaves a gap for a keyed rerun', () {
+      const mutant = Mutant(
+        file: 'lib/stack.dart',
+        line: 13,
+        column: 5,
+        mutatorName: 'RemoveCall',
+        replacement: ';',
+        status: 'Timeout',
+        testsStarted: 2,
+        key: 'remove-add',
+        replay: "dart run sibyl:replay dart test/stack_test.dart 'push generated' 20261210",
+      );
+      final timed = classify([mutant], _owned);
+      expect(timed.exitCode, 1);
+      expect(timed.gaps.single.line, contains('gap timeout'));
+      expect(timed.gaps.single.directive, contains('2 tests started'));
+      expect(renderSummary(timed), contains(mutant.replay));
+      final json = jsonDecode(renderGapsJson(timed)) as Map<String, Object?>;
+      final gap = (json['gaps']! as List<Object?>).single;
+      expect(gap, containsPair('key', 'remove-add'));
+      expect(gap, containsPair('cause', 'out of time'));
     });
 
     test('a CompileError is counted only; Killed is counted', () {

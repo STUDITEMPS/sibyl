@@ -103,6 +103,47 @@ void main() {
     expect(output, contains('in a fresh isolate each'));
   });
 
+  test('a calibration alone cannot kill a boundary mutant', () async {
+    final oracle = variant('weakened_test.dart')
+        .replaceFirst('model: (total)', '''
+    calibrations: [
+      Calibration<int>(
+        name: 'wrong fee',
+        history: 5000,
+        difference: '',
+        driver: (_, observe) => observe('fee', 499),
+      ),
+    ],
+    model: (total)''');
+    final (code, output, _) = await gaps(oracle);
+    expect(code, 1, reason: output);
+    expect(output, contains('2 gap(s)'));
+    final (bad, error, _) = await gaps(
+      oracle.replaceFirst("observe('fee', 499)", "observe('fee', 0)"),
+    );
+    expect(bad, 2, reason: error);
+    expect(error, contains('the baseline is red'));
+  });
+
+  test('a failing clean subset falls back to all owner tests', () async {
+    // The full baseline passes only because the first example primes
+    // state. It never calls shippingFee, so the copy omits it.
+    final oracle = variant('weakened_test.dart')
+        .replaceFirst('void main() {', 'void main() { var ready = false;')
+        .replaceFirst("=> observe('fee', shippingFee(total)),", """
+{
+  if (total == 0) {
+    ready = true;
+    observe('fee', 499);
+  } else {
+    observe('fee', ready ? shippingFee(total) : -1);
+  }
+},""");
+    final (code, output, _) = await gaps(oracle);
+    expect(code, 1, reason: output);
+    expect(output, contains('2 gap(s)'));
+  });
+
   test('watch reports each gap once and gives the check exit code', () async {
     // Hold the reversed comparison until watch sees the earlier boundary gap.
     final resume = File(p.join(package, 'resume'));

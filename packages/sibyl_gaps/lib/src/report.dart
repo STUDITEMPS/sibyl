@@ -26,6 +26,11 @@ final class const Mutant({
   /// The text the change replaces, when the report has the file's source.
   final String? original,
   final String? key,
+
+  /// Progress at Sibyl's ten-second limit. External timeouts may have
+  /// no known cause or budget.
+  final int? testsStarted,
+  final String? replay,
   int? endLine,
   int? endColumn,
 }) {
@@ -123,6 +128,10 @@ Mutant _mutant(String file, int index, Object? json, String? source) {
       mutatorName: mutatorName,
       replacement: replacement,
       status: status,
+      testsStarted: switch (json) {
+        {'statusReason': 'out of time', 'testsStarted': final int n} => n,
+        _ => null,
+      },
       original: start != null && end != null && start <= end
           ? source!.substring(start, end)
           : null,
@@ -144,7 +153,7 @@ int? _offset(String? source, int line, int column) {
   return offset <= source.length ? offset : null;
 }
 
-/// A mutant that survived inside an owned range, with the ids of the
+/// A mutant that survived or ran out of time inside an owned range, with the ids of the
 /// oracles whose ranges contain it.
 final class const Gap(final Mutant mutant, final List<String> owners) {
   /// The greppable line:
@@ -153,11 +162,16 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
   /// sibyl_gaps: gap survived lib/x.dart:L12 <mutatorName> '<original>' -> '<replacement>' owners=<id>[,<id>]
   /// ```
   String get line =>
-      'sibyl_gaps: gap survived ${mutant.place} ${mutant.mutatorName} '
+      'sibyl_gaps: gap ${mutant.status == timeout ? 'timeout' : 'survived'} ${mutant.place} ${mutant.mutatorName} '
       '${mutant.change} owners=${owners.join(',')}';
 
   /// What to do about it.
   String get directive {
+    if (mutant.status == timeout) {
+      return 'Out of time after 10 s (${mutant.testsStarted} tests started). '
+          'Add an earlier example that reaches '
+          'line ${mutant.line}, improve the generator or add a check that rejects the change.';
+    }
     final laws = owners.map((id) => '`$id`').join(' or ');
     return 'Add a history that reaches line ${mutant.line} and an observation '
         'the change alters, then make law $laws reject it — or delete the '
@@ -167,6 +181,11 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
   Map<String, Object> toJson() => {
     ...mutant.toJson(),
     'key': ?mutant.key,
+    if (mutant.status == timeout) ...{
+      'cause': 'out of time',
+      'testsStarted': ?mutant.testsStarted,
+      'replay': ?mutant.replay,
+    },
     'owners': owners,
     'directive': directive,
   };
@@ -177,13 +196,13 @@ final class const GapReport({
   /// The oracles ran once on unchanged code. No coverage verdict is available.
   final bool noMutants = false,
 
-  /// Survivors inside an owned range. Only these fail the run.
+  /// Survivors and timeouts inside an owned range. Only these fail the run.
   required final List<Gap> gaps,
 
   /// Survivors in an owned file, outside every owned range. Info only.
   required final List<Mutant> outsideOwned,
 
-  /// Timeouts: neither killed nor survived.
+  /// Timeouts outside owned ranges or without a known budget.
   required final List<Mutant> indeterminate,
 
   /// Counted only: nothing was evaluated.
@@ -193,7 +212,7 @@ final class const GapReport({
   /// `lib/` files, and files of the report, that no oracle owns. Sorted.
   required final List<String> unowned,
 }) {
-  /// 1 when owned survivors remain, else 0.
+  /// 1 when owned survivors or timeouts remain, else 0.
   int get exitCode => gaps.isEmpty ? 0 : 1;
 }
 
@@ -228,15 +247,15 @@ GapReport classify(
         killedCount++;
       case compileError:
         compileErrors++;
-      case timeout:
+      case timeout when mutant.testsStarted == null:
         indeterminate.add(mutant);
-      case survived:
+      case timeout || survived:
         final owners = {
           for (final range in owned)
             if (range.contains(mutant.file, mutant.line)) range.id,
         }.toList()..sort();
         if (owners.isEmpty) {
-          outsideOwned.add(mutant);
+          (mutant.status == timeout ? indeterminate : outsideOwned).add(mutant);
         } else {
           gaps.add(Gap(mutant, owners));
         }
@@ -295,7 +314,12 @@ String renderSummary(GapReport report, {String? selection}) {
   out
     ..writeln('| Class | Count |')
     ..writeln('|---|---|')
-    ..writeln('| gap survived | ${report.gaps.length} |')
+    ..writeln(
+      '| gap survived | ${report.gaps.where((g) => g.mutant.status == survived).length} |',
+    )
+    ..writeln(
+      '| gap timeout | ${report.gaps.where((g) => g.mutant.status == timeout).length} |',
+    )
     ..writeln('| outside-owned | ${report.outsideOwned.length} |')
     ..writeln('| indeterminate | ${report.indeterminate.length} |')
     ..writeln('| compile-error | ${report.compileErrors} |')
@@ -310,6 +334,14 @@ String renderSummary(GapReport report, {String? selection}) {
       out
         ..writeln('- `${gap.line}`')
         ..writeln('  ${gap.directive}');
+      if (gap.mutant.replay case final replay?) {
+        out
+          ..writeln('  Time the pending test on unchanged code:')
+          ..writeln()
+          ..writeln('  ```sh')
+          ..writeln('  $replay')
+          ..writeln('  ```');
+      }
     }
   }
   _section(out, 'Outside owned ranges', report.outsideOwned.map(_describe));
