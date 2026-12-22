@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi' show Abi;
 
 import 'package:flutter/widgets.dart';
@@ -101,6 +102,14 @@ void oracleWidgetProperty<H, E>({
               body(oracle(tester), tc.draw<H>(generated, label: 'history')),
           seed: seed,
           testCases: runs,
+          // The gaps driver sets this only inside a mutant copy. Ordinary
+          // campaigns and the unchanged baseline keep hegel's full diagnostics.
+          phases: Zone.current[#sibylGapsMutant] == true
+              ? (Phase.values.toSet()..remove(Phase.shrink))
+              : null,
+          reportMultipleFailures: Zone.current[#sibylGapsMutant] == true
+              ? false
+              : null,
           // hegel keys its failure database by the description, and every
           // campaign is named `generated`; add the suite path and id so
           // properties don't replay each other's examples. The full test

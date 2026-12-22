@@ -11,8 +11,8 @@ lists of every `oracleProperty` and `oracleWidgetProperty` call under
 
 It builds every mutant into the owned files behind a switch and judges them
 all in one start of the test runner: the owner tests twice on unchanged code
-first, then only the owner laws of each mutant, fail-fast, in a fresh
-isolate (or in the root isolate, with the baseline re-checked after each
+first, then batches of reaching owner tests, fail-fast, in fresh
+isolates (or in the root isolate, with the baseline re-checked after each
 kill, for oracles that need the Flutter test binding).
 
 ## Install
@@ -51,14 +51,14 @@ sibyl_gaps: gap survived lib/cart.dart:L12:C5 <mutatorName> '<original>' -> '<re
 
 `--out` (default: a fresh temp dir) receives `plan.json`, `mutation.json`,
 `summary.md` and `gaps.json`. Pass `--gaps-of /tmp/gaps` to rerun only
-the surviving mutants from that report. The report must come from this
+the survivors and timeout gaps from that report. The report must come from this
 package and contain mutant keys. The new report records the number of
 prior gaps that matched the current code.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Completed, no owned survivors |
-| 1 | Owned survivors remain |
+| 0 | Completed, no owned gaps |
+| 1 | Owned survivors or timeout gaps remain |
 | 2 | Refused: `sibyl_gaps: refused: <cause>` and a `fix:` line |
 | 3 | Internal error |
 
@@ -67,6 +67,28 @@ prior gaps that matched the current code.
 the owned files in place for the run and puts them back after it (and at the
 start of the next run, if one was killed). See the
 [repository README](https://github.com/STUDITEMPS/sibyl#readme) for the full output and the timings.
+
+## How mutants are judged
+
+The baseline records which tests enter each mutated function. For each
+owner file, the driver selects those tests and runs examples first, then
+generated campaigns, then determinism checks. Calibrations check the oracle
+itself and run only on unchanged code. Shared setup or file initialization
+can make every owner test relevant. For parts and initializers without an
+instrumented function, all non-calibration owner tests are eligible.
+
+Faster tests go into earlier batches, with coarse timing buckets to keep
+fast suites stable. Each batch runs in file order. A failure counts only
+when the same batch passes on unchanged code. If a batch fails on its own,
+the driver retries with all non-calibration owner tests in file order and
+the time left on the same budget. A generated campaign stops
+judging at its first failure and skips shrinking in a mutant copy.
+
+Each mutant gets 10 seconds across its batches, excluding compilation and
+clean checks. A `gap timeout` fails the check with exit 1. Use the replay
+command in `summary.md` to time the pending test on unchanged code. Try an
+earlier example, a generator that reaches the code sooner, or a check that
+rejects the change. Rerun with `--gaps-of` to verify the fix.
 
 ## Background checks
 

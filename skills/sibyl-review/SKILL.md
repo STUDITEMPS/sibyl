@@ -122,7 +122,7 @@ For each finding, give:
 
 - **A confirmed bug:** say why the existing oracle missed it, and name the smallest general improvement: a generator dimension, an observation, or a law. A pinned example alone is not the repair.
 - **Defects and proposals stay separate.** A defect breaks an accepted contract. A proposal changes the contract. A proposal must name the external standard or engineering reason behind it, and its cost. Existing behavior does not prove itself correct, and a preference does not prove a violation.
-- **Setup failures and timeouts are not kills.** An `OracleError`, a compile error, a skipped campaign, or an `indeterminate` mutant is not evidence that a law rejected anything.
+- **Setup failures and timeouts are not kills.** An `OracleError`, a compile error, a skipped campaign, a timeout gap or an `indeterminate` mutant is not evidence that a law rejected anything.
 
 Report the supported findings and the remaining uncertainty. Do not invent findings, retire laws, or rewrite expectations to look decisive.
 

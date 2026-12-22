@@ -181,7 +181,8 @@ Schemata buildSchemata(
     ..write(source.substring(at))
     ..write(
       '\n\n// Written by sibyl_gaps; the file is put back after the '
-      'run.\nint $mutantSwitch = -1;\n',
+      'run.\nint $mutantSwitch = -1;\n'
+      'Set<int>? sibylGapsReached;\n',
     );
   builtIn.sort();
   return Schemata(
@@ -326,7 +327,9 @@ void _writeBody(
 ) {
   final node = body.node;
   final ids = [for (final mutant in mutants) mutant.id];
-  out.write('{\n');
+  // One hit covers all the copies of this function. The driver records
+  // hits only on unchanged code, while the baseline is running.
+  out.write('{\n  sibylGapsReached?.add(${ids.first});\n');
   for (final mutant in mutants) {
     final start = out.length;
     if (node is ExpressionFunctionBody) {

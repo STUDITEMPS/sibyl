@@ -48,6 +48,26 @@ final class _Job(
   final Map<int, Set<String>> owners,
 ) {
   String? status;
+  String? replay;
+  int testsStarted = 0;
+  int spentMs = 0;
+  bool broad = false;
+  String? confirm;
+
+  void finish(String verdict) {
+    confirm = null;
+    if (verdict == 'Broaden') {
+      if (broad) {
+        throw const Refusal(
+          'the baseline is unstable: the owner tests failed on unchanged code',
+          fix: 'make the owner tests pass independently of calibrations',
+        );
+      }
+      broad = true;
+    } else {
+      status = verdict;
+    }
+  }
 
   String get milestone =>
       'sibyl_gaps: provisional gap survived '
@@ -170,29 +190,51 @@ Future<List<Mutant>> runMutants({
   final jobsPath = p.join(work.path, 'jobs.json');
   final resultsPath = p.join(work.path, 'results.jsonl');
   String? mode;
-  int? limitMs;
   final baseline = _Baseline();
-  final oneByOne = <_Job>[];
+  var standalone = false;
   try {
     for (var attempt = 1; ; attempt++) {
+      // Confirm each distinct root-mode or standalone subset in a clean
+      // process. No state from a failing mutant can reach that process.
+      final check = jobs.where((job) => job.confirm != null).firstOrNull;
+      final confirmation = check?.confirm;
       final schemata = <String, Schemata>{};
-      for (final file in jobs.map((job) => job.file).toSet()) {
-        schemata[file] = buildSchemata(sources[file]!, [
-          for (final job in jobs)
-            if (job.file == file) job.mutant,
-        ], exclude: excluded[file]!);
+      if (!standalone && check == null) {
+        for (final file in jobs.map((job) => job.file).toSet()) {
+          schemata[file] = buildSchemata(sources[file]!, [
+            for (final job in jobs)
+              if (job.file == file) job.mutant,
+          ], exclude: excluded[file]!);
+        }
       }
+      final bodies = {
+        for (final built in schemata.values)
+          for (final (_, ids) in built.originals)
+            for (final id in ids) id: ids.first,
+      };
       final pending = [
         for (final job in jobs)
-          if (job.status == null &&
-              schemata[job.file]!.builtIn.contains(job.mutant.id))
-            job,
+          if (job.status == null && bodies.containsKey(job.mutant.id)) job,
       ];
-      if (pending.isEmpty) {
-        if (suites.isEmpty || mode != null) break;
-        // A selection of initializers or part files still needs a baseline
-        // before any mutant is run in a separate process.
+      if (check != null) {
         restoreBackups(package);
+        pending.add(check);
+      } else if (pending.isEmpty) {
+        if (suites.isEmpty) break;
+        restoreBackups(package);
+        // Initializers and parts need a separate compile. Use the same
+        // driver and baseline timings, conservatively selecting every
+        // non-calibration owner test when there is no body to instrument.
+        if (mode != null) {
+          standalone = true;
+          final next = jobs.where((job) => job.status == null).firstOrNull;
+          if (next == null) break;
+          pending.add(next);
+          if (!next.broad) run.oneByOne++;
+          _backup(package, next.file);
+          File(p.join(package, next.file))
+              .writeAsStringSync(next.mutant.applyTo(sources[next.file]!));
+        }
       } else {
         _install(package, schemata);
       }
@@ -202,7 +244,7 @@ Future<List<Mutant>> runMutants({
         flutter: flutter,
         files: [
           for (final entry in schemata.entries)
-            if (entry.value.builtIn.isNotEmpty) entry.key,
+            if (!standalone && entry.value.builtIn.isNotEmpty) entry.key,
         ],
         suites: suites,
         driverDir: driverDir,
@@ -214,13 +256,17 @@ Future<List<Mutant>> runMutants({
         jsonEncode({
           'noMutants': noMutants,
           'mode': mode,
-          'limitMs': limitMs,
+          'standalone': standalone || check != null,
+          if (confirmation != null) 'confirm': jsonDecode(confirmation),
           'baselineOwners': _encodeOwners(baselineOwners),
           'log': ?log,
           'mutants': [
             for (final job in pending)
               {
                 'id': job.mutant.id,
+                'body': ?bodies[job.mutant.id],
+                'spentMs': job.spentMs,
+                'broad': job.broad,
                 'owners': _encodeOwners(job.owners),
                 if (log != null) 'milestone': job.milestone,
               },
@@ -229,20 +275,34 @@ Future<List<Mutant>> runMutants({
       );
       if (File(resultsPath).existsSync()) File(resultsPath).deleteSync();
 
-      run.starts++;
-      run.inDriver.start();
+      if (!standalone) run.starts++;
+      final timer = standalone ? run.inOneByOne : run.inDriver;
+      timer.start();
       final started = await _startDriver(
         testCommand: testCommand,
         driverPath: driverPath,
         package: package,
         environment: environment,
         resultsPath: resultsPath,
-        stallLimit: Duration(milliseconds: (limitMs ?? 60000) + 30000),
       );
-      run.inDriver.stop();
+      timer.stop();
       final events = _readEvents(resultsPath);
       final byId = {for (final job in pending) job.mutant.id: job};
+      void finishSelection(_Job job, String verdict) {
+        if (confirmation == null) {
+          job.finish(verdict);
+        } else {
+          for (final copy in jobs.where((j) => j.confirm == confirmation)) {
+            copy.finish(verdict);
+          }
+        }
+      }
+
       int? inFlight;
+      String? replay;
+      String? chunk;
+      int? deadline;
+      var cut = false;
       for (final event in events) {
         switch (event) {
           case {'e': 'mode', 'mode': final String m}:
@@ -253,32 +313,106 @@ Future<List<Mutant>> runMutants({
                 '${event['why']}',
               );
             }
-          case {'e': 'limit', 'ms': final int ms}:
-            limitMs = ms;
+          case {'e': 'confirm', 'id': final int id, 'spentMs': final int spent}:
+            inFlight = id;
+            deadline = null;
+            byId[id]!.spentMs = spent;
+          case {'e': 'cut'}:
+            cut = true;
           case {'e': 'baseline'}:
             baseline.check(event, rootMode: mode == 'root');
-          case {'e': 'start', 'id': final int id}:
+          case {
+            'e': 'start',
+            'id': final int id,
+            'suite': final int suite,
+            'tests': final List<Object?> tests,
+            'deadline': final int until,
+          }:
             inFlight = id;
-          case {'e': 'done', 'id': final int id, 'status': final String s}:
-            byId[id]?.status = s;
+            deadline = until;
+            chunk = jsonEncode({'suite': suite, 'tests': tests});
+            replay = _replay(
+              flutter,
+              testCommand.first,
+              suites[suite],
+              tests.first! as String,
+            );
+          case {
+            'e': 'test',
+            'suite': final int suite,
+            'name': final String name,
+          }:
+            if (inFlight != null) byId[inFlight]!.testsStarted++;
+            replay = _replay(flutter, testCommand.first, suites[suite], name);
+          case {
+            'e': 'done',
+            'id': final int id,
+            'status': final String s,
+            'spentMs': final int spent,
+          }:
+            final job = byId[id]!;
+            job.spentMs = spent;
+            if (s == 'Confirm') {
+              job.confirm = chunk;
+            } else {
+              finishSelection(job, s);
+              if (s == timeout) job.replay = replay;
+            }
             inFlight = null;
         }
       }
       if (mode != null) run.mode = mode;
       if (events.any((event) => event['e'] == 'end')) {
-        if (pending.isEmpty) break;
+        if (pending.isEmpty && mode == null) break;
+        continue;
+      }
+      if (inFlight != null && deadline == null) {
+        // The clean subset itself terminated the runner. Retry the owner
+        // tests without charging the confirmation to the mutant's budget.
+        finishSelection(byId[inFlight]!, 'Broaden');
+        continue;
+      }
+      if (inFlight != null && !cut && !started.stalled) {
+        // A mutant called exit() or terminated the runner. Require the
+        // exact interrupted chunk to pass on clean code before crediting it.
+        final job = byId[inFlight]!;
+        job.spentMs =
+            (10000 - (deadline! - DateTime.now().millisecondsSinceEpoch)).clamp(
+              0,
+              10000,
+            );
+        job.confirm = chunk;
         continue;
       }
       if (inFlight != null) {
-        // The process died or stalled on this mutant: it ended the run of
-        // the tests, as a failing test would have.
-        byId[inFlight]!.status = started.stalled ? timeout : killed;
+        final job = byId[inFlight]!
+          ..status = timeout
+          ..replay = replay;
+        if (log != null) {
+          File(log).writeAsStringSync(
+            "${job.milestone.replaceFirst('gap survived', 'gap timeout')}\n",
+            mode: FileMode.append,
+          );
+        }
         err.writeln(
-          'sibyl_gaps: mutant ${byId[inFlight]!.mutant.id} '
-          '${started.stalled ? 'stalled' : 'ended the test process'}; '
-          'starting again with the rest',
+          'sibyl_gaps: mutant $inFlight stalled; starting again with the rest',
         );
         continue;
+      }
+      if (standalone) {
+        final job = pending.single;
+        if (confirmation == null &&
+            compileErrorLine.allMatches(started.output).any((match) {
+              final path = match.group(1)!.replaceAll(r'\', '/');
+              return path == job.file || path.endsWith('/${job.file}');
+            })) {
+          job.status = compileError;
+          run.compileErrors++;
+          continue;
+        }
+        throw InternalError(
+          'the standalone driver ended without a result: ${_tail(started.output)}',
+        );
       }
       final (:own, :functions) = _compileErrors(
         started.output,
@@ -305,38 +439,11 @@ Future<List<Mutant>> runMutants({
         }
       }
     }
-    run.builtIn = jobs.where((job) => job.status != null).length;
-
-    // What is left could not be built in: a start of its own each.
-    for (final job in jobs) {
-      if (job.status == null) oneByOne.add(job);
-    }
-    run
-      ..oneByOne = oneByOne.length
-      ..inOneByOne.start();
-    for (final job in oneByOne) {
-      restoreBackups(package);
-      _backup(package, job.file);
-      File(p.join(package, job.file))
-          .writeAsStringSync(job.mutant.applyTo(sources[job.file]!));
-      job.status = await _runOne(
-        testCommand: testCommand,
-        tests: [for (final index in job.owners.keys) suites[index]],
-        package: package,
-        environment: environment,
-        file: job.file,
-      );
-      if (job.status == survived && log != null) {
-        File(log)
-            .writeAsStringSync('${job.milestone}\n', mode: FileMode.append);
-      }
-      if (job.status == compileError) run.compileErrors++;
-    }
-    run.inOneByOne.stop();
+    run.builtIn = jobs.length - run.oneByOne;
   } finally {
     restoreBackups(package);
     if (driverDir.existsSync()) driverDir.deleteSync(recursive: true);
-    for (final path in [jobsPath, resultsPath]) {
+    for (final path in [jobsPath, resultsPath, '$jobsPath.profile']) {
       if (File(path).existsSync()) File(path).deleteSync();
     }
     run.total.stop();
@@ -353,6 +460,8 @@ Future<List<Mutant>> runMutants({
         mutatorName: job.mutant.mutator,
         replacement: job.mutant.replacement,
         status: job.status!,
+        replay: job.replay,
+        testsStarted: job.status == timeout ? job.testsStarted : null,
         key: job.key,
         original: sources[job.file]!.substring(
           job.mutant.offset,
@@ -475,16 +584,14 @@ final class const _Started(
   required final bool stalled,
 });
 
-/// Starts the driver and waits for it. Kills it when [resultsPath] has not
-/// grown for [stallLimit] after its first event: a mutant that loops in the
-/// root isolate, or a process that hangs.
+/// The driver enforces copy budgets. Keep a separate backstop for a
+/// runner that stalls during startup, a baseline or shutdown.
 Future<_Started> _startDriver({
   required List<String> testCommand,
   required String driverPath,
   required String package,
   required Map<String, String> environment,
   required String resultsPath,
-  required Duration stallLimit,
 }) async {
   final process = await _start(
     testCommand,
@@ -510,8 +617,8 @@ Future<_Started> _startDriver({
     if (length != lastLength) {
       lastLength = length;
       lastChange = DateTime.now();
-    } else if (length > 0 &&
-        DateTime.now().difference(lastChange) > stallLimit) {
+    }
+    if (DateTime.now().difference(lastChange) > const Duration(minutes: 6)) {
       stalled = true;
       process.kill(ProcessSignal.sigkill);
     }
@@ -553,47 +660,28 @@ List<Map<String, Object?>> _readEvents(String path) {
   return (own: own, functions: functions);
 }
 
-/// One start of the test runner on the mutant now in the package: Killed
-/// when a test fails, CompileError when [file] does not compile, Timeout
-/// after 2 minutes.
-Future<String> _runOne({
-  required List<String> testCommand,
-  required List<String> tests,
-  required String package,
-  required Map<String, String> environment,
-  required String file,
-}) async {
-  final process = await _start(
-    testCommand,
-    ['--fail-fast', ...tests],
-    workingDirectory: package,
-    environment: {
-      ...environment,
-      'SIBYL_SEED': '$gapsSeed',
-      'HEGEL_DATABASE': '0',
-    },
+String _replay(bool flutter, String executable, String suite, String name) {
+  String quote(String text) => Platform.isWindows
+      ? "'${text.replaceAll("'", "''")}'"
+      : "'${text.replaceAll("'", r"'\''")}'";
+  final args =
+      'run sibyl:replay ${flutter ? 'flutter' : 'dart'} '
+      '${quote(suite)} ${quote(name)}${name.endsWith(' generated') ? ' $gapsSeed' : ''}';
+  if (!flutter) return 'dart $args';
+  final root = p.dirname(p.dirname(p.absolute(executable)));
+  final dart = quote(
+    p.join(
+      root,
+      'bin',
+      'cache',
+      'dart-sdk',
+      'bin',
+      Platform.isWindows ? 'dart.exe' : 'dart',
+    ),
   );
-  final output = StringBuffer();
-  final done = Future.wait([
-    process.stdout.transform(utf8.decoder).forEach(output.write),
-    process.stderr.transform(utf8.decoder).forEach(output.write),
-  ]);
-  final exit = await runnerExit(process).timeout(
-    const Duration(minutes: 2),
-    onTimeout: () {
-      process.kill(ProcessSignal.sigkill);
-      return -1;
-    },
-  );
-  await done;
-  checkStopped();
-  if (exit == -1) return timeout;
-  if (exit == 0) return survived;
-  final compile = compileErrorLine.allMatches(output.toString()).any((match) {
-    final path = match.group(1)!.replaceAll(r'\', '/');
-    return path == file || path.endsWith('/$file');
-  });
-  return compile ? compileError : killed;
+  if (!Platform.isWindows) return 'FLUTTER_ROOT=${quote(root)} $dart $args';
+  return '& { \$old = \$env:FLUTTER_ROOT; try { \$env:FLUTTER_ROOT = ${quote(root)}; '
+      '& $dart $args } finally { \$env:FLUTTER_ROOT = \$old } }';
 }
 
 /// [mutants] as a report in the mutation-testing-elements schema that
@@ -619,6 +707,10 @@ String _mutationReport(
                   'mutatorName': mutant.mutatorName,
                   'replacement': mutant.replacement,
                   'status': mutant.status,
+                  if (mutant.status == timeout) ...{
+                    'statusReason': 'out of time',
+                    'testsStarted': mutant.testsStarted,
+                  },
                   'location': {
                     'start': {'line': mutant.line, 'column': mutant.column},
                     'end': {'line': mutant.endLine, 'column': mutant.endColumn},

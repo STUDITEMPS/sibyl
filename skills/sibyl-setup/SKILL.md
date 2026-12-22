@@ -118,13 +118,13 @@ dart run sibyl_gaps --package . [--only lib/<owned file>.dart] [--no-mutants] [-
 ```
 
 - `--no-mutants` runs the oracles once on unchanged code. It ignores `--gaps-of`. Its report cannot seed a rerun or establish coverage. Always run the mutation check before declaring gaps closed.
-- `--only` runs the selected file's owners even if there are no mutants. It mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file. After strengthening its laws, use `--gaps-of <report dir>` to judge just the earlier report’s surviving mutants, then run a full check.
+- `--only` runs the selected file's owners even if there are no mutants. It mutates one owned `lib/` file; without it, every owned file. Start with the first oracle's file. After strengthening its laws, use `--gaps-of <report dir>` to judge just the earlier report’s survivors and timeout gaps, then run a full check.
 - `--out` keeps the reports where you say; by default they go to a fresh temp directory, printed at the end. Nothing is written into the repository.
 - `--flutter-root` names the Flutter SDK of a Flutter package when neither `FLUTTER_ROOT` nor the Dart that runs the command (`<flutter>/bin/cache/dart-sdk/bin/dart`) tells it.
 - Without `sibyl_gaps` as a dev dependency, run it from a sibyl checkout: `cd <sibyl>/packages/sibyl_gaps && dart run sibyl_gaps --package <abs path of the package>`.
 - sibyl_gaps writes the owned files **in place** for the run (every mutant built in behind a switch) and puts them back after it, or at the start of the next run if one was killed. Tell the developer before the first run, and do not edit the owned files while it runs.
 
-What it does: it scans the oracle files' `owns:`, writes `plan.json` (each owned file and its owner test files), runs the owner test files twice and refuses unless both runs are green and identical, then runs every mutant of the owned ranges in that same start: only the owner laws of each mutant, fail-fast, each mutant limited to 5 seconds plus 20 times the baseline.
+The gap check scans `owns:`, writes `plan.json` and runs the selected owners twice. Both baselines must be green with identical outcomes. It then runs batches of owner tests that reached the mutated function. A kill counts only if the batch passes on unchanged code. A mutant that spends 10 seconds without a kill leaves a `gap timeout`. Time the pending test with the replay command in `summary.md`.
 
 For a long check, start it in the background and save the log path it prints.
 
@@ -137,8 +137,8 @@ Let `watch` block until it prints a gap, a failure or `done exit=<code>`. Treat 
 
 Read the output and the exit code:
 
-- **Exit 0:** completed, no owned survivors. **Exit 1:** owned survivors remain; each is a line `sibyl_gaps: gap survived lib/x.dart:L12:C5 <mutator> '<original>' -> '<replacement>' owners=<id>[,<id>]`, followed by its directive. **Exit 2:** refused: `sibyl_gaps: refused: <cause>` and one `fix: <directive>`; do what the `fix:` line says, then run again. **Exit 3:** `sibyl_gaps: internal error: ...`, a bug in sibyl_gaps: report it with the output, and do not change the oracle to get around it.
-- The other lines are not failures, and none is a kill: `outside-owned` (a survivor in an owned file outside every owned range: info), `indeterminate ... (Timeout)` (neither killed nor survived), `warning: unowned <file>` (a `lib/` file no oracle owns), and `warning: <id> owns nothing`. The last line before the exit gives the counts: gaps, outside-owned, indeterminate, compile-error, killed, unowned files.
+- **Exit 0:** completed, no owned gaps. **Exit 1:** owned survivors or timeout gaps remain; look for `sibyl_gaps: gap timeout` or `sibyl_gaps: gap survived lib/x.dart:L12:C5 <mutator> '<original>' -> '<replacement>' owners=<id>[,<id>]`, followed by its directive. **Exit 2:** refused: `sibyl_gaps: refused: <cause>` and one `fix: <directive>`; do what the `fix:` line says, then run again. **Exit 3:** `sibyl_gaps: internal error: ...`, a bug in sibyl_gaps: report it with the output, and do not change the oracle to get around it.
+- The other lines are not failures, and none is a kill: `outside-owned` (a survivor in an owned file outside every owned range: info), `indeterminate` (a timeout outside ownership or without a known budget), `warning: unowned <file>` (a `lib/` file no oracle owns), and `warning: <id> owns nothing`. The last line before the exit gives the counts: gaps, outside-owned, indeterminate, compile-error, killed, unowned files.
 - The reports are `<out>/summary.md`, `<out>/gaps.json`, `<out>/plan.json`, and `<out>/mutation.json` (every mutant with its status, in the mutation-testing-elements report format).
 - A survivor cannot be credited to one law: it is listed with every oracle that owns its line.
 - A gap can also be a gap-check bug: the report calls a change unnoticed, but the same change applied by hand to a copy makes the oracle fail. Show the developer the evidence. If they agree, record it with that evidence in `sibyl-feedback.md` (or report it to the sibyl maintainers), and go on. Do not rewrite production or the oracle to make it go away.
