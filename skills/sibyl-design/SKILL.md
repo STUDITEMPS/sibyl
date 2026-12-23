@@ -15,12 +15,16 @@ Read this skill in full. Its terms (law, authority, limits, history, model, driv
 
 **A new oracle starts from potential laws that the developer approved**, usually in an explore session (`sibyl-explore`): the laws that the authority decides. Open design questions may still be open: they are limits until the developer settles them. If no laws are approved yet, probe the behavior and propose them first, as `sibyl-explore` does, and stop for approval. Exploration and review stay in the conversation, never in the oracle file. The file is written with its law block and its code together.
 
+Before seeking a decision, check the contract and probe a case where the readings give the caller different results. Test any assumption the developer questions. Show an ordinary use beside the case the law or design decides. Explain the consequence for the caller and ask what the developer makes of it. For a sequence that is hard to follow, see the visual explanation guide in `sibyl-explain`.
+
+Ask for approval in a later message once their reply shows they understand the consequence. If an earlier reply already shows they understand the consequence, name that exchange and ask now. If the result surprises them, they keep asking about the promise or their reply shows the explanation missed the point, load `sibyl-explain` and follow it.
+
 **Decide whether the developer must approve.**
 
 - **Strengthening an adopted law** (a missing history, example, observation, driver path, or check) reuses the law as it is. Do not propose new laws, and do not stop. Name the law in the evidence. Widening the histories inside the law's stated domain is strengthening. Changing the stated domain, a checkpoint, or `limits` is a law change.
-- **Changing a law** (its promise, domain, checkpoint, assumptions, or the freedoms it allows) needs a law delta. Show the developer the old and the new law, with the probe or result that shows why. Stop for their review, then rewrite the law block in the same change.
+- **Changing a law** (its promise, domain, checkpoint, assumptions, or the freedoms it allows) needs a law delta. Show the developer the old and the new law, on the same caller's example, with the probe that shows why. Follow the approval process above and rewrite the law block on approval.
 - **A new law, or missing or contradictory authority,** needs the developer's approval of that potential law. An analogy to another documented rule is not authority.
-- **The developer's answer to an open question is its review.** Rewrite the law block in the same step, and continue. A change the developer did not ask for (you found that a law is wrong) needs the delta and a stop.
+- **Only an explicit decision on the proposed law counts as review.** Predictions and requests to investigate leave it open. On approval, update the law block in the same step. If the developer does not maintain the repository, its maintainers confirm the law on review.
 - **The task already approved these laws?** Do not ask again. An approved potential law is an adopted law.
 
 **Production output is evidence, never authority.** A rule that exists only because production does it is model hacking. When the law and the code disagree, the adopted law decides, not the code.
@@ -29,7 +33,7 @@ When the promise is unclear, or two readings predict different behavior, use the
 
 **Use the design grammar when any of these is true.** Do not judge whether the law is hard. Check the list when you propose the laws, again when the developer adds or splits a law, and again after each gap check:
 
-- there are more than five laws for one boundary (adopted, observed, and open ones all count; an open question that the oracle file states only as a limit is not a law)
+- there are more than five laws for one boundary. Count adopted, observed and open rules even when recorded as limits. Exclude questions without a rule.
 - a law has no new case that it predicts
 - the model has more than one branch per law
 - the work changes or simplifies an existing model

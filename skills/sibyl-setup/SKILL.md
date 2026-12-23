@@ -80,11 +80,11 @@ The skills live in the sibyl repository, under `skills/`. Offer the developer th
 | Choice | Writes | Use when |
 |---|---|---|
 | **Instructions only** | Step 4's block | The developer's agents read the repository's instruction file. This is always done. |
-| **Repository skills** | `npx skills add STUDITEMPS/sibyl` from the repository root: the five skills, in the project's agent skill directories (`.agents/skills/`, `.claude/skills/`, and others the CLI detects) | Everyone who clones the repository gets the skills. Commit them. |
+| **Repository skills** | `npx skills add STUDITEMPS/sibyl` from the repository root: the six skills, in the project's agent skill directories (`.agents/skills/`, `.claude/skills/`, and others the CLI detects) | Everyone who clones the repository gets the skills. Commit them. |
 | **Global skills** | `npx skills add STUDITEMPS/sibyl -g` | The developer wants the skills in every repository that uses sibyl. |
 | **Manual copy** | Each `skills/<name>/` directory of the sibyl repository, `references/` included, copied into `.claude/skills/<name>/` or `.agents/skills/<name>/` | No Node.js, or no network access for the CLI. |
 
-The five skills are `sibyl-explore`, `sibyl-design`, `sibyl-setup`, `sibyl-review`, and `sibyl-evaluate-review`. Without any install, an agent can also read a SKILL.md from the sibyl repository directly and follow it.
+The six skills are `sibyl-explore`, `sibyl-explain`, `sibyl-design`, `sibyl-setup`, `sibyl-review`, and `sibyl-evaluate-review`. Without any install, an agent can also read a SKILL.md from the sibyl repository directly and follow it.
 
 Before you write repository skills, check that git does not ignore their directories (`git check-ignore .claude/skills .agents/skills`). If one is ignored, tell the developer: they can commit the skills in the other directory, or add an exception to `.gitignore`.
 
@@ -93,7 +93,7 @@ Before a global install:
 - Show the developer the exact command and the directories it writes.
 - If a skill with the same name exists, show it and ask. Never overwrite it silently.
 
-On an upgrade, update the skills to the same sibyl ref as the packages (`npx skills update`, or copy again), so the skills describe the API that is installed.
+On an upgrade, keep the skills at the same sibyl ref as the packages. Plain `npx skills update` can miss new skills such as `sibyl-explain`. From the consuming project, run `npx skills add 'STUDITEMPS/sibyl#<branch-or-tag>' --skill '*'` with the matching GitHub branch or tag and select the same agents as before. This keeps the GitHub source in `skills-lock.json`. For a global install, include `-g` after the checks above. For manual installs or unpublished revisions, copy all six directories from the matching checkout, including their references.
 
 ## 6. Build the first oracle
 

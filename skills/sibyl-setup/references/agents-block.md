@@ -3,7 +3,7 @@
 `sibyl-setup` step 4 adds the block below to the repository's `AGENTS.md` (or `CLAUDE.md`). Copy everything between the markers, markers included. On an upgrade, replace everything between the markers and keep the rest of the file. Fill in the three placeholders in the last bullet once their values exist (step 7); if lint is not available, replace the lint bullet with "Lint: not available here (<the reason>)."
 
 ```md
-<!-- BEGIN sibyl (template 2) -->
+<!-- BEGIN sibyl (template 3) -->
 
 ## Oracle tests
 
@@ -14,7 +14,7 @@ This repository tests its design with sibyl. An oracle captures the code's desig
 **How the work goes.**
 
 - **Probe first.** Before you propose anything, call the real code with small Dart scripts and show what they print. Every law and every finding comes with a probe that can be rerun.
-- **Propose the laws, then build only the approved ones.** Each law is a "For every …" sentence with where its promise is written: the docs, the dartdoc, a test, or a maintainer's decision. A question nobody has decided is fine: state it as a limit.
+- **Propose the laws, then build only the approved ones.** Explain the consequence on a caller's example before seeking explicit approval. A prediction or request to investigate leaves the law open. Each law is a "For every …" sentence with where its promise is written: the docs, the dartdoc, a test, or a maintainer's decision. A question nobody has decided is fine: state it as a limit.
 - **Red first, like TDD, but the oracle goes red.** A bug becomes a law and a history that fail on the unchanged code. Then fix production at once, and show the run going green.
 - **Triage before you call it a bug.** A failure is a bug only when it reproduces 3 of 3 times on replay, the law's authority cites the docs, dartdoc or spec, the model has been re-derived by hand for the shrunk history, and a search of the CHANGELOG and issues finds no duplicate.
 - **Never weaken or quarantine an oracle:** no `skip:`, no `@Skip`, no loosened expectation, no narrowed generator, no `// ignore:`, no switch that turns a check off.
@@ -30,6 +30,7 @@ This repository tests its design with sibyl. An oracle captures the code's desig
 - Before you create or change an oracle, or change production code that an oracle owns, load `sibyl-design` and follow it.
 - Before you review oracle work, load `sibyl-review`.
 - Before you act on review findings, load `sibyl-evaluate-review`.
+- When the developer types `/sibyl-explain`, keeps asking about a promise or is surprised by a result, load `sibyl-explain` and follow it.
 - To set the repository up, or upgrade sibyl, load `sibyl-setup`.
 - If a skill is not installed, read its SKILL.md from the sibyl repository (`skills/<name>/SKILL.md`) in full and follow it.
 - Lint: run `dart analyze` (or `flutter analyze`) on each oracle file and each changed production file after you edit it. Fix every report, `pure_model` included. Do not add an `// ignore:` comment.

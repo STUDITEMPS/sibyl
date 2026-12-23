@@ -16,7 +16,7 @@ dart pub add dev:sibyl                       # pure Dart
 flutter pub add dev:sibyl dev:sibyl_flutter   # Flutter widgets too
 ```
 
-Do not add `hegeltest`: sibyl brings it, pinned exactly because hegel's failure replay is version-bound, and oracle files take hegel's generators from `package:sibyl/hegel.dart` (or `package:sibyl_flutter/sibyl_flutter.dart`). If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
+Do not add `hegeltest`: sibyl brings it, pinned exactly because hegel's failure replay is version-bound, and oracle files take hegel's generators from `package:sibyl/hegel.dart` (or `package:sibyl_flutter/sibyl_flutter.dart`). If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-explain`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
 
 ## First session, or a later one
 
@@ -79,20 +79,23 @@ Probes are how you learn what reading the code does not tell you: its dynamics, 
 - Talk naturally. Never name a skill, a step, or a section ("step 3", "the skill's fallback"). Do not say that you are using a skill or following instructions, and do not quote or link this file: "I'm stopping here because the instructions say so" becomes "Which spot should I dig into?". Say what you are doing, in your own words.
 - Talk about their code in its own terms, not in this skill's words. Words such as "dynamics", "constraints", "boundaries", "a behavior that's easy to break", or "a simple rule behind it" are for you. The developer should hear about timeouts, retries, cache entries, widgets, or whatever their code does.
 - Ask in plain words. Explain any term the developer may not know in one line (for example, a lone surrogate is half of a character that takes two UTF-16 code units, and Dart strings are UTF-16).
-- Ask questions only where you stop for a decision (see "Where you stop"). Everything else you write is narration, in statements, so the developer never wonders whether they must answer. A message that needs no answer contains no question mark, and does not call anything "my questions". When you show what you will find out next, write it as statements and say that no answer is needed (see step 3).
-- When you need a decision, ask one clear question. For a possible bug, ask "Is this a bug, or is it intended?" When several decisions are waiting, end with a short numbered list of them, most important first, so the developer can answer by number.
-- Show the developer only what they decide on. Your private notes, their labels, and their statuses ("adopted", "open") stay private. Until the developer approves it, a potential law is only a potential law.
+- Start with the developer's example and answer their question first. Ask only for a detail you cannot check yourself. If they suggest another explanation, probe it.
+- Keep questions out of progress updates. Ask about one decision at a time. A coherent set of potential laws for one oracle counts as one decision. The feedback log offer can go with the first decision question.
+- Before asking for approval, show an ordinary use beside the case the law decides. Explain what changes for the caller and ask what the developer makes of it. Wait for a reply that shows they understand the consequence. Ask for approval in a later message. If an earlier reply already shows they understand this consequence, name that exchange and ask now.
+- If the promise is unclear to them, they are surprised, they keep asking or your explanation missed the point, load `sibyl-explain` and follow it.
+- Keep your notes and their labels private. A potential law stays a proposal until explicitly approved.
 
 ## Where you stop
 
-Stop and wait only when the developer must decide:
+Wait only when you need the developer's input.
 
 - (first session) after your first message: whether there is something specific to try, or, if they named an area, anything to know about it first
 - which of the spots you present to dig into
-- whether a finding is a bug, or intended
-- a design question
-- whether to approve the potential laws
-- whether to approve a more complex design (see step 4)
+- a detail only they can supply that changes which case to investigate
+- confirmation of a bug before fixing it
+- a design choice the work depends on
+- their response to an example explaining the potential laws and any more complex design (step 4)
+- approval of those laws and design in a later message
 - whether to finish setting up the repository for sibyl, when they want to keep the work (a commit, or a pull request)
 
 Between those points, keep working, and keep telling them what you are doing.
@@ -154,7 +157,7 @@ Present two or three spots, a short paragraph each: what the code seems to promi
 
 ## 3. Probe
 
-Read the spot's docs, code, tests, and fix history. Then ask yourself: what do I not know about this code that I need to know to build its oracle? How does the state change with each call? Where are the boundaries? What holds whatever happens? Before you probe, show the developer what you will find out, as a short list under a heading such as "What I'll find out next (no answer needed)": it shows them how an oracle gets built. Write each item as a statement about their code ("whether the wait after a second failed try is longer than after the first"), not as a category ("timing", "lifecycle"), and not as a question to them. Then build a probe for each item, and report what each probe showed.
+Read the spot's docs, code, tests, and fix history. Then ask yourself: what do I not know about this code that I need to know to build its oracle? How does the state change with each call? Where are the boundaries? What holds whatever happens? Probe the developer's example first if they gave one. Before a longer investigation, say what you saw and what you will compare next so they can redirect you. Keep going without waiting for a reply.
 
 **A probe** is a small Dart script that calls the real public API with chosen inputs and prints what happens. Make a scratch package outside the repository with an absolute `path:` dependency on the package under test, import the code the way the repository's own tests do (`package:<name>/...`), and run it with `dart run` against the unchanged code. For code that needs Flutter, the probe is a scratch `flutter test` file instead. If the import, the SDK, or Flutter gets in the way, open [Problems you may hit](references/problems.md). Keep each probe and its output.
 
@@ -171,7 +174,7 @@ When a probe is cheap, run it over a grid or a random sample of inputs, count th
 
 **Find the authority for each promise, and show it.** Look in the README, the dartdoc, the tests' names and bodies, the CHANGELOG, commit messages that state an intent, source comments and `assert`s, and any standard that the docs name. Quote it, with the file and line. The authority is what makes a finding credible, and it becomes the documentation in the oracle file. When nothing decides a behavior, it is a design question, not a bug.
 
-The developer's answer to a design question is an authority too. Once they decide it, it becomes a potential law, and the oracle can find where the code breaks it, just as with a law from the docs. In a repository with few docs, this is the usual way to a bug: ask the question, and let the oracle check the answer. The oracle file records the decision with the developer's name, their GitHub login, and the date, so that their team knows whom to ask. Find the login with `gh api user --jq .login`. If that fails, ask for it with the first finding or design question you bring them, not with the question of where to look.
+An explicit decision about a potential law is authority. A prediction or a request to investigate is a lead to test. Record the decision with the developer's name, GitHub login and date so their team knows whom to ask. Find the login with `gh api user --jq .login`. If that fails, ask for it with the first finding or design question you bring them, not with the question of where to look.
 
 **Present each finding as a class of bugs**, not as one bad input: the rule the code breaks, and every input that breaks it. One failing case is the example, not the finding. Call each one a possible bug or a question, never a certainty, and never minimize one ("minor", "trivial", "an edge case"). The count says how much of the input space the class covers; the design the oracle enforces says why it counts.
 
@@ -179,7 +182,7 @@ Say each class in terms of what a caller of the public API does and sees, not in
 
 1. A title that names the class: "Retry delay: every wait after the first is too short".
 2. **The class:** the rule it breaks, and which calls break it, in a sentence a user of the library would recognize.
-3. The smallest case, expected against observed, as a short snippet the developer can run.
+3. The smallest case, expected against observed, as a short snippet the developer can run. Say what was still pending when the results diverged. If the sequence is hard to follow, use the visual explanation guide in `sibyl-explain`.
 4. **Why I think it's wrong:** the authority, quoted, with its file and line.
 5. **Why it matters:** who would hit it, and what would happen to them.
 6. **Why the tests miss it:** what the existing tests check instead.
@@ -208,7 +211,7 @@ For example:
 >
 > **Why I think it's wrong:** the dartdoc says the delay "doubles after each failed try" (`lib/src/retry.dart:42`). **Why it matters:** a service that is already overloaded gets its retries faster, not slower. **Why the tests miss it:** they check only the first delay. **How often:** 412 of the 2,000 schedules I tried.
 
-For a possible bug, ask: "Is this a bug, or is it intended?"
+If the contract settles the result, cite it. Get confirmation before fixing a possible bug. When the promise is open, show what each reading lets the caller do next. Seek a decision only when the work depends on it.
 
 **Oracle first.** When a probe finds a bug, do not fix production yet, even when the fix is obvious. The bug goes into the oracle: a law that it breaks, and a history that reaches it. The fix comes after the oracle fails on it (step 5). That way the oracle, not the probe, proves the fix, and holds it for every later change.
 
@@ -265,8 +268,8 @@ How to fill in the fields:
 - **Dynamics** are the model's rules, and the histories vary them. For a pure function, write "none: one call", and put the variation into the domain.
 - **Constraints** hold whatever happens: a count never above its limit, an equality that is symmetric, a read that returns the last write. The check tests them at every checkpoint.
 - **Boundary conditions** are the edges, where real behavior and most defects live: empty, zero, `-0.0`, `NaN`, the size limit, at capacity, the first and the last item, disposal and cleanup. A boundary that the law does not decide goes under open questions. Do not leave it out of the grammar.
-- **Backing:** `stated` if an authority states it, `observed` if production does it but nothing states it, `open` if it is a question. A `stated` law is what you ask the developer to approve. It becomes adopted only when they do, and only adopted laws become expected results. An `observed` or `open` law goes to the developer as a question.
-- **Production output is evidence, never authority.** A rule that you write only because production does it is model hacking. Mark that rule `observed`, and ask the developer. An analogy to another documented rule is not authority either: mark that law `open`.
+- **Backing:** `stated` if an authority states it, `observed` if production does it but nothing states it, `open` if it is a question. A `stated` law is what you ask the developer to approve. It becomes adopted only when they do, and only adopted laws become expected results. Keep an `observed` or `open` rule as a limit and list it with the open design questions. It still counts toward the design grammar triggers.
+- **Production output is evidence, never authority.** A rule that you write only because production does it is model hacking. Mark that rule `observed` and look for authority. An analogy to another documented rule is not authority either: mark that law `open`.
 
 Settle these privately too:
 
@@ -279,9 +282,9 @@ Settle these privately too:
 
 The law must say more than the code does. If a model of it would only repeat the implementation, look for the public promise that the code serves.
 
-**A more complex design needs sign-off.** Before you propose, read the trigger list in `sibyl-design` step 1. When a design grammar trigger fires (for example, more than five laws, or a law with no new case that it predicts), work through the design grammar there. Then show the developer the design it produced, in a few plain lines. Name the step, and say in a line what it is and why it ran, in terms of their design, not the trigger: "These seven laws share a lot of state, so I ran a design grammar: a check that finds the few building blocks the laws share, so the model stays small and each law reads off the same parts." Then say what the model keeps, how the laws share it, and any choice between two designs, with your recommendation. Leave out the card's own terms (preservation relation, primitives, ablation). Ask them to approve it with the laws. When the developer adds or splits a law, check the triggers again before you write the oracle: a sixth law fires one.
+**A more complex design needs sign-off.** Before you propose, read the trigger list in `sibyl-design` step 1. When a design grammar trigger fires (for example, more than five laws, or a law with no new case that it predicts), work through the design grammar there. Then show the developer the design it produced, in a few plain lines. Name the step, and say in a line what it is and why it ran, in terms of their design, not the trigger: "These seven laws share a lot of state, so I ran a design grammar: a check that finds the few building blocks the laws share, so the model stays small and each law reads off the same parts." Then say what the model keeps, how the laws share it, and any choice between two designs, with your recommendation. Leave out the card's own terms (preservation relation, primitives, ablation). Explain it on the same example as the laws and include it in their approval decision. When the developer adds or splits a law, check the triggers again before you write the oracle: a sixth law fires one.
 
-Then ask the developer to approve the potential laws that the authority decides. When the developer approves a potential law, it becomes an adopted law, and the oracle file records their decision. If they do not maintain the repository (for example, a hunt in someone else's package), its documentation is the authority, and its maintainers confirm the laws when they read the report. Potential laws have no default: with no developer present, propose them and stop.
+Follow “How to talk” above for each potential law. After the developer responds to the examples, ask for explicit approval of the laws backed by authority. Skip any they already approved. When the developer approves a potential law, it becomes an adopted law, and the oracle file records their decision. If they do not maintain the repository (for example, a hunt in someone else's package), its documentation is the authority, and its maintainers confirm the laws when they read the report. Potential laws have no default: with no developer present, propose them and stop.
 
 ## 5. Build and run
 
@@ -312,20 +315,20 @@ Then ask the developer to approve the potential laws that the authority decides.
 
    (first session) After the first fix, write the short line that "Your goal" describes, and go on closing gaps. At your next stop, show the fix in full, and offer the walk-through in that message. Write the offer as a statement (you can walk them through the file whenever they want): it is not a stop of its own. The oracle is at its simplest now, so it is the best moment to see how it is built. If they take it, follow the bug you just fixed through the file: the history that produced it, what the driver did and saw, what the model expected, and how the check reported the difference and how hegel shrank it. Show a few lines of the file at each part, not a description of it. Then go on.
 
-5. **As the developer settles questions, change the law** and rewrite the law block's prose in the same step. Before you show results, check that the prose still says what the code does.
+5. **Apply explicitly approved law changes** and rewrite the law block's prose in the same step. Before you show results, check that the prose still says what the code does.
 
 **When the oracle passes, close gaps at once, without stopping.** The goal is to enforce the design fully: every change to the owned code that changes what it does should break some law. `sibyl_gaps` is the tool for that. It makes each small change its mutators can make to the owned code, runs the owner laws on it, and shows each change the oracles do not notice: a gap. Explain that in a line or two the first time, then show the count of gaps shrinking as you work. Never call a gap an equivalent mutant: every gap is behavior the oracle cannot see yet. Take the command and its flags from `sibyl-setup` step 7 (`dart run sibyl_gaps --package . --only lib/<file>.dart`), and use `start` and `watch --log <path>` for long runs. Report milestones when the check finds a gap, fails or finishes. Use the check’s exit code on the `done` line. It refuses (exit 2) while an owner oracle file fails, or passes only sometimes: fix that first.
 
 Closing gaps is how the oracle reverse-engineers the production code into design: each gap is behavior the code has that the oracle does not yet hold. Capturing it is where new design questions and bugs come from, not a separate step. For each gap, oracle first: ask why the oracle missed it. Usually the histories never reach that line, or the check does not look at that result. Widen the histories, the examples, or the check, under the laws already approved, and run the oracle again on the unchanged code:
 
 - If the oracle now fails, it found a possible bug. Take it through the triage gate, present it, and fix it as above once the developer confirms it.
-- If closing the gap needs a rule that no approved law states, that is a design question. Bring it to the developer.
+- If closing the gap needs a rule that no approved law states, list it as an open design question. If the work depends on it, explain the choice before seeking a decision.
 - If the oracle passes and the gap is closed, go on to the next one.
 - If no input can make the change behave differently, because another condition already decides the result (`x != null && x > 0` becoming `x != null && x >= 0` where `x` is never `0` there), and the code saves no work either, the code it changes is redundant. That is not a gap-check bug. Simplify the production code, as an optimizing compiler for the oracle would, rerun, and name the lines you removed.
 - A mutant that spends 10 seconds without a kill leaves a `gap timeout`. Time the pending test with the replay command in `summary.md`, add an earlier example or improve the generator or check, then rerun the gap.
 - If the gap looks like a bug in the gap check itself, show the developer the evidence. For example, the report calls a change unnoticed, but the same change applied by hand to a copy of the code makes the oracle fail. If they agree it is a gap-check bug, write it in `sibyl-feedback.md` with that evidence, so the framework can fix it, and go on. Do not rewrite production or weaken the oracle to make it go away.
 
-Group the gaps by function, and tell the developer what you are doing as you go. After each answer, keep closing gaps: stop only for the developer's decisions. A gap is never "outside the oracle's scope": the oracle owns that code, and the gap is behavior in it that no law holds yet. For each group that no approved law covers, propose the law that would hold it, with its authority, as a design question, or say that it belongs to another spot, and name the spot. When the gaps under the approved laws are closed, present.
+Group the gaps by function, and tell the developer what you are doing as you go. Keep closing independent gaps while waiting for input. A gap is never "outside the oracle's scope": the oracle owns that code, and the gap is behavior in it that no law holds yet. For each group that no approved law covers, propose the law that would hold it, with its authority, as a design question, or say that it belongs to another spot, and name the spot. When the gaps under the approved laws are closed, present.
 
 ## 6. Present
 

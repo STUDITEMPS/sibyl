@@ -26,7 +26,7 @@ catches.
 | [`sibyl_flutter`](https://pub.dev/packages/sibyl_flutter) | `oracleWidgetProperty` for widget oracles |
 | [`sibyl_gaps`](https://pub.dev/packages/sibyl_gaps) | The gap-finder CLI: mutants of owned code, built in and judged in one test run |
 | [`sibyl_lints`](https://pub.dev/packages/sibyl_lints) | An analyzer plugin with the `pure_model` rule |
-| [`skills/`](skills) | Agent skills: explore, design, setup, review, evaluate-review |
+| [`skills/`](skills) | Agent skills: explore, explain, design, setup, review, evaluate-review |
 
 ## Quickstart
 
@@ -308,12 +308,13 @@ This repository dogfoods it with `path: packages/sibyl_lints`.
 
 ## Agent skills
 
-`skills/` holds five agent skills, ported from upstream's `oracles-*` skills
+`skills/` holds six agent skills, ported from upstream's `oracles-*` skills
 with the tooling swapped to Dart (pub, hegel, sibyl_gaps, analyzer plugins):
 
 | Skill | Use it to |
 |---|---|
 | `sibyl-explore` | probe an area, propose laws, build the first oracle, triage failures, close gaps |
+| `sibyl-explain` | compare what a caller sees before deciding which behavior to guarantee |
 | `sibyl-design` | write or change an oracle, and close its gaps |
 | `sibyl-setup` | add the packages, the `pure_model` lint and the `AGENTS.md` block to a repository |
 | `sibyl-review` | review oracle work, including model independence |

@@ -32,7 +32,7 @@ Deferral is rare. A confirmed, in-scope defect stays `confirmed-open` until it i
 For each confirmed behavioral finding, decide which kind it is.
 
 - **An enforcement gap: fix it, do not ask.** The adopted law is right, but the oracle does not enforce it or production breaks it. The cause is a missing generator dimension, a missing example or timing, a missing observation, an unreached path, a driver seam, a check that passes when it should fail, a model that calls production, or a production defect against an adopted law.
-- **A law change: present it and wait.** The finding questions what is promised: a new law, a narrower or revised law, a new checkpoint, an obligation on a collaborator, two laws in conflict, or a rule with no authority. Give the developer the candidate law and its rival, the evidence, what each choice changes for callers, and your recommendation.
+- **A law change: present it and wait.** The finding questions what is promised: a new law, a narrower or revised law, a new checkpoint, an obligation on a collaborator, two laws in conflict, or a rule with no authority. Give the developer the candidate law and its rival, the evidence, what each choice changes for callers, and your recommendation. Show an ordinary use beside the disputed case for one caller and ask what the developer makes of it. Ask for approval in a later message once their reply shows they understand the consequence. If an earlier reply already shows they understand this consequence, name that exchange and ask now. A prediction or request to investigate leaves the law open. If the result surprises them, they keep asking about the promise or their reply shows the explanation missed the point, load `sibyl-explain` and follow it.
 
 A finding can contain both. Fix the enforcement part, and present the law question.
 
@@ -108,7 +108,9 @@ Before the final report:
 
 ## 8. Report
 
-Lead with the law changes that need a decision. Then:
+Lead with the unresolved law changes and their caller examples. Follow the approval process above, one decision at a time. A coherent set of changes can be one decision. Avoid repeating a pending question.
+
+Include the following in the report.
 
 - **Laws:** for each law, what the oracle proves, the decisive experiment (RED, the neighbor, the mutant), why the suite missed it, and what remains open.
 - **The ledger:** every item, with its verdict, action, and lasting value.

@@ -129,7 +129,7 @@ generator never produces, or an observation the check never compares.
 
 ## Agent skills
 
-The repository ships five agent skills (explore, design, setup, review,
+The repository ships six agent skills (explore, explain, design, setup, review,
 evaluate-review) that teach a coding agent to find laws, write oracles and
 close gaps:
 
