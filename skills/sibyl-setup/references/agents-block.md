@@ -3,7 +3,7 @@
 `sibyl-setup` step 4 adds the block below to the repository's `AGENTS.md` (or `CLAUDE.md`). Copy everything between the markers, markers included. On an upgrade, replace everything between the markers and keep the rest of the file. Fill in the three placeholders in the last bullet once their values exist (step 7); if lint is not available, replace the lint bullet with "Lint: not available here (<the reason>)."
 
 ```md
-<!-- BEGIN sibyl (template 3) -->
+<!-- BEGIN sibyl (template 4) -->
 
 ## Oracle tests
 
@@ -31,6 +31,7 @@ This repository tests its design with sibyl. An oracle captures the code's desig
 - Before you review oracle work, load `sibyl-review`.
 - Before you act on review findings, load `sibyl-evaluate-review`.
 - When the developer types `/sibyl-explain`, keeps asking about a promise or is surprised by a result, load `sibyl-explain` and follow it.
+- When the developer types `/sibyl-visualize` or asks for a picture of a history, finding, set of runs or law question, load `sibyl-visualize` and follow it.
 - To set the repository up, or upgrade sibyl, load `sibyl-setup`.
 - If a skill is not installed, read its SKILL.md from the sibyl repository (`skills/<name>/SKILL.md`) in full and follow it.
 - Lint: run `dart analyze` (or `flutter analyze`) on each oracle file and each changed production file after you edit it. Fix every report, `pure_model` included. Do not add an `// ignore:` comment.

@@ -52,9 +52,19 @@ Future<int> worker(String log, Future<int> Function(StringSink) run) async {
       ? null
       : ProcessSignal.sigterm.watch().listen((_) => stop.createSync());
   try {
-    File('$log.pid.tmp')
-      ..writeAsStringSync('$pid')
-      ..renameSync('$log.pid');
+    final marker = File('$log.pid.tmp')..createSync(exclusive: true);
+    try {
+      marker
+        ..writeAsStringSync('$pid')
+        ..renameSync('$log.pid');
+    } on FileSystemException {
+      try {
+        marker.deleteSync();
+      } on FileSystemException {
+        // Keep the original write or rename error.
+      }
+      rethrow;
+    }
     final code = stop.existsSync()
         ? 130
         : await runZoned(

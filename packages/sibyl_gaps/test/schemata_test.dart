@@ -27,6 +27,20 @@ int fee(int total) {
   return 499;
 }
 
+// These conditions must remain visible to Dart's flow and constant analysis.
+int always() { if ((true)) return 1; }
+
+int lengthOf(Object x) {
+  final valid = x is String;
+  if (valid) return x.length;
+  return -1;
+}
+
+int defaultValue() {
+  int inner([int value = 2 > 1 ? 1 : 0]) => value;
+  return inner();
+}
+
 int twice(int x) => x * 2;
 
 void note(List<int> log, int x) => log.add(x + 1);
@@ -197,6 +211,7 @@ Future<String> observe() async {
   note(log, 4);
   final box = Box<int>([7, 8], 1)..size = 5;
   return jsonEncode([
+    always(), lengthOf('ok'), lengthOf(1), defaultValue(),
     fee(4999), fee(5000), twice(3), log, label(1), label(3),
     await later(5), upTo(3).toList(), smaller(2, 9), initial,
     box.count, box.head, box.size, box.both(9),

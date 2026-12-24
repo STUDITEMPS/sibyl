@@ -1,7 +1,28 @@
+---
+name: sibyl-visualize
+description: Draw a Dart or Flutter oracle history, finding, set of runs or law question. Use when the developer types /sibyl-visualize or asks for a picture, diagram, chart, timeline, state diagram or interactive view. Also used by sibyl-explain, sibyl-explore, sibyl-design and sibyl-evaluate-review when an explanation depends on order, hidden state, work or multiple histories.
+---
+
 # Make the difference visible
 
 In the spirit of Bret Victor's work, ask what the reader is reconstructing
 from the trace. Show that relationship first. A small table often suffices.
+
+On `/sibyl-visualize`, draw what the developer asked for or the most recent
+case under discussion. Ask what to show only if neither exists. If another
+skill sent you here, return to its question after drawing. Answer factual
+questions directly.
+
+## Find the records
+
+Start where the developer's prediction and the observation differ. Gather
+the original probe output, histories, gap report and law or contract. If a
+record is missing, run the probe or the `dart run sibyl:replay` command
+printed with the violation. Keep the seed and checkpoint with the result.
+
+Build every mark from a record or label it as a simulation. Distinguish a
+measurement from a prediction. A claim that a value reverted requires the
+edit, the old value returning and the order of those events.
 
 ## Same view, different next result
 
@@ -9,7 +30,7 @@ Group histories by what the caller sees just before the same action.
 Compare the results at the same checkpoint. Keep the caller's observation
 separate from the oracle's verdict. Sometimes only the verdict differs.
 
-For example, these **illustrative** Flutter histories both show a count
+For example, these **simulated** Flutter histories both show a count
 of 2. The next frame after a tap depends on whether the widget accepts it.
 
 | Before tap | Hidden state | Action | Next frame |
@@ -52,8 +73,20 @@ observations, mixed results, untested cases and impossible inputs. Show
 how histories were selected and how many ran. Targeted samples cannot
 estimate how often users encounter a problem.
 
+## Build and check the view
+
+Start with a few lines in chat. Build a larger view when the developer
+requests one or when it helps them test a premise. Generate it from the
+records with a script. Put the script and one self-contained view, such as
+an HTML file with its data embedded, in a fresh directory outside tracked
+files unless asked to keep them in the repository. Say how to open it.
+
 Hide the headline and check that the difference remains visible without
 interaction. Label units and colors in place. Reserve failure styling
 for broken promises. Try any controls with keyboard and touch, reverse a
-change and explain any case that cannot run. Stop once the developer
-understands the consequence. A picture cannot approve a law.
+change and explain any case that cannot run. Verify each claim against its source.
+
+Say what the comparison shows, what is simulated and what remains open.
+Invite a correction or ask the calling workflow's question once. Follow a
+surprise with a new probe, then return to that workflow. Stop once the
+developer understands the consequence. A picture cannot approve a law.

@@ -30,6 +30,8 @@ final class const Mutant({
   /// Progress at Sibyl's ten-second limit. External timeouts may have
   /// no known cause or budget.
   final int? testsStarted,
+  final int? testsCompleted,
+  final int? testsTotal,
   final String? replay,
   int? endLine,
   int? endColumn,
@@ -132,6 +134,14 @@ Mutant _mutant(String file, int index, Object? json, String? source) {
         {'statusReason': 'out of time', 'testsStarted': final int n} => n,
         _ => null,
       },
+      testsCompleted: switch (json['testsCompleted']) {
+        final int n => n,
+        _ => null,
+      },
+      testsTotal: switch (json['testsTotal']) {
+        final int n => n,
+        _ => null,
+      },
       original: start != null && end != null && start <= end
           ? source!.substring(start, end)
           : null,
@@ -168,7 +178,12 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
   /// What to do about it.
   String get directive {
     if (mutant.status == timeout) {
-      return 'Out of time after 10 s (${mutant.testsStarted} tests started). '
+      final progress = switch (mutant) {
+        Mutant(testsCompleted: final int ran, testsTotal: final int total) =>
+          '$ran of $total reaching tests completed',
+        _ => '${mutant.testsStarted} tests started',
+      };
+      return 'Out of time after 10 s ($progress). '
           'Add an earlier example that reaches '
           'line ${mutant.line}, improve the generator or add a check that rejects the change.';
     }
@@ -184,6 +199,8 @@ final class const Gap(final Mutant mutant, final List<String> owners) {
     if (mutant.status == timeout) ...{
       'cause': 'out of time',
       'testsStarted': ?mutant.testsStarted,
+      'testsCompleted': ?mutant.testsCompleted,
+      'testsTotal': ?mutant.testsTotal,
       'replay': ?mutant.replay,
     },
     'owners': owners,

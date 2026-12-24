@@ -16,7 +16,7 @@ dart pub add dev:sibyl                       # pure Dart
 flutter pub add dev:sibyl dev:sibyl_flutter   # Flutter widgets too
 ```
 
-Do not add `hegeltest`: sibyl brings it, pinned exactly because hegel's failure replay is version-bound, and oracle files take hegel's generators from `package:sibyl/hegel.dart` (or `package:sibyl_flutter/sibyl_flutter.dart`). If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-explain`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
+Do not add `hegeltest`: sibyl brings it, pinned exactly because hegel's failure replay is version-bound, and oracle files take hegel's generators from `package:sibyl/hegel.dart` (or `package:sibyl_flutter/sibyl_flutter.dart`). If the repository uses fvm (a `.fvmrc`), prefix every `dart` and `flutter` command with `fvm`. If the package's `environment: sdk:` lower bound is below 3.0, its files default to that old language version, so records and patterns do not parse: start each oracle file with `// @dart=3.10`. The other sibyl skills (`sibyl-design`, `sibyl-explain`, `sibyl-visualize`, `sibyl-setup`, `sibyl-review`, `sibyl-evaluate-review`) come from the same place as this one (`npx skills add STUDITEMPS/sibyl`, or the SKILL.md files downloaded from the sibyl repository).
 
 ## First session, or a later one
 
@@ -81,7 +81,7 @@ Probes are how you learn what reading the code does not tell you: its dynamics, 
 - Ask in plain words. Explain any term the developer may not know in one line (for example, a lone surrogate is half of a character that takes two UTF-16 code units, and Dart strings are UTF-16).
 - Start with the developer's example and answer their question first. Ask only for a detail you cannot check yourself. If they suggest another explanation, probe it.
 - Keep questions out of progress updates. Ask about one decision at a time. A coherent set of potential laws for one oracle counts as one decision. The feedback log offer can go with the first decision question.
-- Before asking for approval, show an ordinary use beside the case the law decides. Explain what changes for the caller and ask what the developer makes of it. Wait for a reply that shows they understand the consequence. Ask for approval in a later message. If an earlier reply already shows they understand this consequence, name that exchange and ask now.
+- Before asking for approval, show an ordinary use beside the case the law decides. Explain what changes for the caller. If the developer asks for a picture or the explanation depends on order, hidden state, work or multiple histories, load `sibyl-visualize` and draw the comparison first. Ask what the developer makes of it. Wait for a reply that shows they understand the consequence. Ask for approval in a later message. If an earlier reply already shows they understand this consequence, name that exchange and ask now.
 - If the promise is unclear to them, they are surprised, they keep asking or your explanation missed the point, load `sibyl-explain` and follow it.
 - Keep your notes and their labels private. A potential law stays a proposal until explicitly approved.
 
@@ -182,7 +182,7 @@ Say each class in terms of what a caller of the public API does and sees, not in
 
 1. A title that names the class: "Retry delay: every wait after the first is too short".
 2. **The class:** the rule it breaks, and which calls break it, in a sentence a user of the library would recognize.
-3. The smallest case, expected against observed, as a short snippet the developer can run. Say what was still pending when the results diverged. If the sequence is hard to follow, use the visual explanation guide in `sibyl-explain`.
+3. The smallest case, expected against observed, as a short snippet the developer can run. Say what was still pending when the results diverged. If the sequence is hard to follow, load `sibyl-visualize` and draw it.
 4. **Why I think it's wrong:** the authority, quoted, with its file and line.
 5. **Why it matters:** who would hit it, and what would happen to them.
 6. **Why the tests miss it:** what the existing tests check instead.
