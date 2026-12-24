@@ -42,8 +42,9 @@ developer. Use the example they already gave.
   readings. Use the same objects and checkpoint. Change one thing and
   show what the caller sees and can do next. Label each result as measured,
   predicted or illustrative.
-- Start with a few lines in chat. For order, hidden state or many histories,
-  see the [visual explanation guide](references/visual-explanation.md).
+- Start with a few lines in chat. When the developer asks for a picture
+  or the comparison depends on order, hidden state, work or multiple
+  histories, load `sibyl-visualize` and draw it before asking.
   Ask what they make of the example or invite a correction. If their reply
   suggests another explanation, probe it and show the result.
 

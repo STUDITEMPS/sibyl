@@ -25,6 +25,7 @@ final class const SourceMutant({
   required final int offset,
   required final int end,
   required final String replacement,
+  final bool? forcedCondition,
 
   /// 1-based line and column of [offset].
   required final int line,
@@ -83,6 +84,7 @@ List<SourceMutant> fileMutants(
           offset: mutant.offset,
           end: mutant.end,
           replacement: mutant.replacement,
+          forcedCondition: mutant.forcedCondition,
           line: location.lineNumber,
           column: location.columnNumber,
         ),
@@ -182,7 +184,11 @@ Schemata buildSchemata(
     ..write(
       '\n\n// Written by sibyl_gaps; the file is put back after the '
       'run.\nint $mutantSwitch = -1;\n'
-      'Set<int>? sibylGapsReached;\n',
+      'Set<int>? sibylGapsReached;\n'
+      'bool sibylGapsCondition(int id, bool forced, bool actual) {\n'
+      '  if (actual != forced) sibylGapsReached?.add(~id);\n'
+      '  return actual;\n'
+      '}\n',
     );
   builtIn.sort();
   return Schemata(
@@ -360,20 +366,39 @@ void _writeBody(
     regions[mutant.id] = (start, out.length);
   }
   final start = out.length;
+  final original = _instrument(source, body, mutants);
   if (node is ExpressionFunctionBody) {
-    final expression = source.substring(
-      node.expression.offset,
-      node.expression.end,
-    );
-    out.write(
-      body.isSetterLike ? '  $expression;\n' : '  return $expression;\n',
-    );
+    out.write(body.isSetterLike ? '  $original;\n' : '  return $original;\n');
   } else {
-    final block = (node as BlockFunctionBody).block;
-    out.write('  ${source.substring(block.offset, block.end)}\n');
+    out.write('  $original\n');
   }
   originals.add(((start, out.length), ids));
   out.write('}');
+}
+
+/// Wrap only the original conditions. The wrappers evaluate the condition
+/// once, recording ~id (negative, separate from body hits) when forcing it
+/// would change the result. Insert at both ends so nested probes compose.
+String _instrument(String source, _Body body, List<SourceMutant> mutants) {
+  final inserts = <int, StringBuffer>{};
+  for (final mutant in mutants) {
+    final forced = mutant.forcedCondition;
+    if (forced == null) continue;
+    (inserts[mutant.offset] ??= StringBuffer()).write(
+      'sibylGapsCondition(${mutant.id}, $forced, (',
+    );
+    (inserts[mutant.end] ??= StringBuffer()).write('))');
+  }
+  final out = StringBuffer();
+  var at = body.start;
+  for (final offset in inserts.keys.toList()..sort()) {
+    out
+      ..write(source.substring(at, offset))
+      ..write(inserts[offset]);
+    at = offset;
+  }
+  out.write(source.substring(at, body.end));
+  return out.toString();
 }
 
 /// The text of [node] in [source] with [mutant] applied.

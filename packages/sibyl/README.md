@@ -129,9 +129,9 @@ generator never produces, or an observation the check never compares.
 
 ## Agent skills
 
-The repository ships six agent skills (explore, explain, design, setup, review,
-evaluate-review) that teach a coding agent to find laws, write oracles and
-close gaps:
+The repository ships seven agent skills (explore, explain, visualize, design,
+setup, review, evaluate-review) that teach a coding agent to find laws,
+draw histories, write oracles and close gaps.
 
 ```bash
 npx skills add STUDITEMPS/sibyl

@@ -308,13 +308,14 @@ This repository dogfoods it with `path: packages/sibyl_lints`.
 
 ## Agent skills
 
-`skills/` holds six agent skills, ported from upstream's `oracles-*` skills
+`skills/` holds seven agent skills, ported from upstream's `oracles-*` skills
 with the tooling swapped to Dart (pub, hegel, sibyl_gaps, analyzer plugins):
 
 | Skill | Use it to |
 |---|---|
 | `sibyl-explore` | probe an area, propose laws, build the first oracle, triage failures, close gaps |
 | `sibyl-explain` | compare what a caller sees before deciding which behavior to guarantee |
+| `sibyl-visualize` | draw a history, set of runs or law question from records or labeled simulations |
 | `sibyl-design` | write or change an oracle, and close its gaps |
 | `sibyl-setup` | add the packages, the `pure_model` lint and the `AGENTS.md` block to a repository |
 | `sibyl-review` | review oracle work, including model independence |
@@ -362,7 +363,16 @@ The workspace pins Flutter 3.50.2 (Dart 3.14.2) through fvm.
 Ported from [TanStack/oracles](https://github.com/TanStack/oracles) at commit
 `3091a9ea5027a847681e0f7e30bf7352851d3b13` (@tanstack/oracles 0.0.4).
 
-Last reviewed on 2026-12-22 through upstream
+Last reviewed on 2026-12-24 through upstream
+[`e8f20f7`](https://github.com/TanStack/oracles/commit/e8f20f7a599e2d565eac2d383eaea7570847a2b2)
+(@tanstack/oracles 0.0.11). Sibyl adopted
+[condition priority and timeout progress](https://github.com/TanStack/oracles/pull/492),
+[marker cleanup](https://github.com/TanStack/oracles/pull/499) and
+[the visualization skill](https://github.com/TanStack/oracles/pull/493).
+The [shared store](https://github.com/TanStack/oracles/pull/489) relies on
+the evidence cache, which remains deferred.
+
+The 2026-12-22 review covered upstream
 [`30ccd1c`](https://github.com/TanStack/oracles/commit/30ccd1cbecde855ea2954d48268aea583bdc03c1)
 (@tanstack/oracles 0.0.8). Sibyl adopted the
 [mutant judging changes](https://github.com/TanStack/oracles/pull/484)

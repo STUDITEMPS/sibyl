@@ -27,6 +27,7 @@ final class const DriverSuite({
 ///   `<test name> success|skipped` of every test it ran, sorted. Two run
 ///   before the first mutant.
 /// - `start` and `test` identify the pending test for a timeout replay.
+///   `completed` records progress even in a batch cut short by the limit.
 /// - `confirm` runs the same chunk on unchanged code. Root and standalone
 ///   copies return `Confirm` to request a fresh test process for that check.
 /// - `{"e":"done","id":n,"status":...}`
@@ -105,7 +106,7 @@ void _emit(Map<String, Object?> event) {
   File(_resultsPath).writeAsStringSync(
     '${jsonEncode(event)}\n',
     mode: FileMode.append,
-    flush: event['e'] != 'test',
+    flush: event['e'] != 'test' && event['e'] != 'completed',
   );
 }
 
@@ -135,7 +136,7 @@ int _step(int ms) {
 
 // Each chunk runs in declaration order, with the group's normal hooks.
 // The next chunk costs at least a second or the preceding chunks combined.
-Iterable<(int, List<String>)> _chunks(Map profile, Owners owners, int? body, bool broad) sync* {
+Iterable<(int, List<String>)> _chunks(Map profile, Owners owners, int? body, int id, bool broad) sync* {
   for (final (suite, ids) in owners) {
     final tests = (profile[suite.toString()] as List).cast<Map>();
     if (broad) {
@@ -148,11 +149,17 @@ Iterable<(int, List<String>)> _chunks(Map profile, Owners owners, int? body, boo
       continue;
     }
     var before = 0;
-    for (final kind in ['example', 'generated', 'determinism']) {
+    // A batch runs in file order. Separate batches keep the tests whose
+    // observed condition would change ahead of the other reaching tests.
+    for (final (kind, preferred) in [
+      for (final kind in ['example', 'generated', 'determinism'])
+        ...[(kind, true), (kind, false)],
+    ]) {
       final order = [
         for (final (i, test) in tests.indexed)
           if (test['kind'] == kind && _owned(test['name'], ids) &&
-              (body == null || test['hits'].contains(body))) i,
+              (body == null || test['hits'].contains(body)) &&
+              test['hits'].contains(~id) == preferred) i,
       ]..sort((a, b) {
         final time = (tests[a]['step'] as int).compareTo(tests[b]['step']);
         return time != 0 ? time : a.compareTo(b);
@@ -219,6 +226,9 @@ Future<Map<String, Object?>> _judge(
           final timer = Stopwatch()..start();
           final live = test.load(suite, groups: parents);
           await live.run();
+          if (!hidden && id >= 0) {
+            _emit({'e': 'completed', 'suite': index, 'name': test.name});
+          }
           if (!hidden && selection == null) {
             final parent = parents.last.name;
             final label = test.name.startsWith('$parent ')
@@ -270,7 +280,8 @@ Future<Map<String, Object?>> _judge(
         // hook makes any of its tests a potential judge.
         shared.addAll(reached);
         for (final sample in samples) {
-          (sample['hits'] as List<int>).addAll(shared);
+          // Shared hooks imply reach, but give no test-specific priority.
+          (sample['hits'] as List<int>).addAll(shared.where((hit) => hit >= 0));
         }
       }
       if (!done.isCompleted) done.complete(true);
@@ -354,10 +365,25 @@ void main() {
       int id, Owners owners, Duration limit, [List<String>? tests]
     ) => isolated ? _inIsolate(id, owners, limit, tests) : _judge(id, owners, tests);
 
+    Map? first;
     bool record(Map<String, Object?> result, {bool save = false}) {
       final ok = result['status'] == 'Survived';
-      final profile = result.remove('profile');
-      if (ok && save) profileFile.writeAsStringSync(jsonEncode(profile));
+      final profile = result.remove('profile') as Map?;
+      if (ok && save) {
+        // Either clean run may supply reach or effect evidence. Match by
+        // suite and name since the two declarations can differ in order.
+        for (final suite in profile!.keys) {
+          final earlier = {
+            for (final test in first![suite] as List) test['name']: test['hits'],
+          };
+          for (final test in profile[suite] as List) {
+            final hits = earlier[test['name']] as List? ?? [];
+            test['hits'] = {...hits, ...test['hits'] as List}.toList();
+          }
+        }
+        profileFile.writeAsStringSync(jsonEncode(profile));
+        first = null;
+      }
       _emit({'e': 'baseline', 'ok': ok, ...result});
       return ok;
     }
@@ -371,7 +397,9 @@ void main() {
       isolated = false;
       // The second run is the one in a fresh isolate when it passes there,
       // else another in the root isolate.
-      if (!await baseline()) return;
+      final initial = await run(-1, baselineOwners, baselineLimit);
+      first = initial['profile'] as Map?;
+      if (!record(initial)) return;
       if (jobs['noMutants'] == true) {
         _emit({'e': 'end'});
         return;
@@ -401,9 +429,16 @@ void main() {
       final owners = _owners(job['owners'] as List);
       final milestone = job['milestone'] as String?;
       final confirmation = jobs['confirm'] as Map?;
-      final chunks = confirmation == null
-          ? _chunks(profile, owners, job['body'] as int?, job['broad'] == true)
-          : [(confirmation['suite'] as int, (confirmation['tests'] as List).cast<String>())];
+      final body = job['body'] as int?;
+      final reaching = _chunks(profile, owners, body, id, false).toList();
+      final keys = {
+        for (final (suite, tests) in reaching)
+          for (final name in tests) (suite, name),
+      };
+      final broad = job['broad'] == true;
+      final chunks = confirmation != null
+          ? [(confirmation['suite'] as int, (confirmation['tests'] as List).cast<String>())]
+          : broad ? _chunks(profile, owners, body, id, true) : reaching;
       final watch = Stopwatch();
       final spent = job['spentMs'] as int;
       final budget = Duration(milliseconds: 10000 - spent);
@@ -424,6 +459,8 @@ void main() {
         final remaining = budget - watch.elapsed;
         final deadline = DateTime.now().add(remaining);
         _emit({'e': 'start', 'id': id, 'suite': suite, 'tests': tests,
+          'total': keys.length,
+          if (broad) 'counted': tests.where((name) => keys.contains((suite, name))).toList(),
           'deadline': deadline.millisecondsSinceEpoch});
         if (remaining <= Duration.zero) {
           status = 'Timeout';

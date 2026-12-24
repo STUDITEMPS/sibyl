@@ -77,7 +77,15 @@ itself and run only on unchanged code. Shared setup or file initialization
 can make every owner test relevant. For parts and initializers without an
 instrumented function, all non-calibration owner tests are eligible.
 
-Faster tests go into earlier batches, with coarse timing buckets to keep
+When a mutant forces a condition to true or false, each kind of test starts
+with a separate batch for inputs that gave the opposite result in either
+baseline run. Other reaching tests still run if the mutant survives.
+The driver probes ordering comparisons, method calls and member reads
+where Dart allows a runtime check. Other conditions, including equality
+tests, type guards, boolean aliases and constants in patterns or parameter
+defaults, keep the usual order.
+
+Within each group, faster tests go into earlier batches. Coarse timing buckets keep
 fast suites stable. Each batch runs in file order. A failure counts only
 when the same batch passes on unchanged code. If a batch fails on its own,
 the driver retries with all non-calibration owner tests in file order and
@@ -85,7 +93,9 @@ the time left on the same budget. A generated campaign stops
 judging at its first failure and skips shrinking in a mutant copy.
 
 Each mutant gets 10 seconds across its batches, excluding compilation and
-clean checks. A `gap timeout` fails the check with exit 1. Use the replay
+clean checks. A `gap timeout` fails the check with exit 1. The report
+counts distinct reaching tests completed out of the total, including those
+that finished in the interrupted batch. Use the replay
 command in `summary.md` to time the pending test on unchanged code. Try an
 earlier example, a generator that reaches the code sooner, or a check that
 rejects the change. Rerun with `--gaps-of` to verify the fix.

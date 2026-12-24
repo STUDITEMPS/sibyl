@@ -32,8 +32,11 @@ final class const Mutation(
   final String mutator,
   final int offset,
   final int end,
-  final String replacement,
-) {
+  final String replacement, {
+
+  /// Only for conditions safe to wrap in a runtime probe.
+  final bool? forcedCondition,
+}) {
   /// [source] with this change applied.
   String applyTo(String source) =>
       source.replaceRange(offset, end, replacement);

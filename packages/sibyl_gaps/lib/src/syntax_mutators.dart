@@ -197,6 +197,26 @@ class _Finder(final String source) extends RecursiveAstVisitor<void> {
     super.visitBinaryExpression(node);
   }
 
+  // Keep flow analysis intact. Even equality can establish reachability
+  // (both operands may have type Null), and a boolean alias can promote.
+  bool _canProbe(Expression condition) {
+    if (condition.inConstantContext ||
+        condition.thisOrAncestorOfType<FormalParameter>() != null ||
+        condition.thisOrAncestorOfType<DartPattern>() != null) {
+      return false;
+    }
+    return switch (condition.unParenthesized) {
+      BinaryExpression(:final operator) => const {
+        '<',
+        '<=',
+        '>',
+        '>=',
+      }.contains(operator.lexeme),
+      MethodInvocation() || PrefixedIdentifier() || PropertyAccess() => true,
+      _ => false,
+    };
+  }
+
   /// `if (x != null) { x.y }` → `if (true) { x.y }` loses the type promotion
   /// and does not compile. `(c) || true` / `(c) && false` keep the promotion
   /// that still holds.
@@ -206,19 +226,20 @@ class _Finder(final String source) extends RecursiveAstVisitor<void> {
       return;
     }
     final promotes = _promotes(condition);
+    final probe = !promotes && _canProbe(condition);
     final text = _text(condition);
-    if (!onlyFalse) {
-      _node(
-        'ConditionalExpression',
-        condition,
-        promotes ? '($text) || true' : 'true',
+    for (final value in [if (!onlyFalse) true, false]) {
+      final replacement = value ? '($text) || true' : '($text) && false';
+      mutants.add(
+        Mutation(
+          'ConditionalExpression',
+          condition.offset,
+          condition.end,
+          promotes ? replacement : '$value',
+          forcedCondition: probe ? value : null,
+        ),
       );
     }
-    _node(
-      'ConditionalExpression',
-      condition,
-      promotes ? '($text) && false' : 'false',
-    );
   }
 
   @override
@@ -498,6 +519,7 @@ MutationSet findSyntaxMutants(String source) {
           mutant.offset + shift,
           mutant.end + shift,
           mutant.replacement,
+          forcedCondition: mutant.forcedCondition,
         ),
       ),
   ];

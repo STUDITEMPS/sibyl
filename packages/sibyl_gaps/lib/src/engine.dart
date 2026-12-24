@@ -50,6 +50,8 @@ final class _Job(
   String? status;
   String? replay;
   int testsStarted = 0;
+  int testsTotal = 0;
+  final completed = <(int, String)>{};
   int spentMs = 0;
   bool broad = false;
   String? confirm;
@@ -66,6 +68,7 @@ final class _Job(
       broad = true;
     } else {
       status = verdict;
+      if (verdict != timeout) completed.clear();
     }
   }
 
@@ -299,6 +302,7 @@ Future<List<Mutant>> runMutants({
       }
 
       int? inFlight;
+      Set<String>? counted;
       String? replay;
       String? chunk;
       int? deadline;
@@ -330,6 +334,8 @@ Future<List<Mutant>> runMutants({
           }:
             inFlight = id;
             deadline = until;
+            byId[id]!.testsTotal = event['total']! as int;
+            counted = (event['counted'] as List?)?.cast<String>().toSet();
             chunk = jsonEncode({'suite': suite, 'tests': tests});
             replay = _replay(
               flutter,
@@ -344,6 +350,15 @@ Future<List<Mutant>> runMutants({
           }:
             if (inFlight != null) byId[inFlight]!.testsStarted++;
             replay = _replay(flutter, testCommand.first, suites[suite], name);
+          case {
+            'e': 'completed',
+            'suite': final int suite,
+            'name': final String name,
+          }:
+            if (inFlight != null &&
+                (counted == null || counted.contains(name))) {
+              byId[inFlight]!.completed.add((suite, name));
+            }
           case {
             'e': 'done',
             'id': final int id,
@@ -462,6 +477,8 @@ Future<List<Mutant>> runMutants({
         status: job.status!,
         replay: job.replay,
         testsStarted: job.status == timeout ? job.testsStarted : null,
+        testsCompleted: job.status == timeout ? job.completed.length : null,
+        testsTotal: job.status == timeout ? job.testsTotal : null,
         key: job.key,
         original: sources[job.file]!.substring(
           job.mutant.offset,
@@ -710,6 +727,8 @@ String _mutationReport(
                   if (mutant.status == timeout) ...{
                     'statusReason': 'out of time',
                     'testsStarted': mutant.testsStarted,
+                    'testsCompleted': mutant.testsCompleted,
+                    'testsTotal': mutant.testsTotal,
                   },
                   'location': {
                     'start': {'line': mutant.line, 'column': mutant.column},

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:sibyl_gaps/sibyl_gaps.dart';
+import 'package:sibyl_gaps/src/background.dart';
 import 'package:test/test.dart';
 
 // sibyl_gaps end to end on a copy of test/fixtures/gaps_package: the
@@ -101,6 +102,39 @@ void main() {
     );
     expect(reported(out), expected);
     expect(output, contains('in a fresh isolate each'));
+  });
+
+  test('a failed PID rename leaves no temporary marker', () async {
+    final log = p.join(temp.createTempSync().path, 'run.log');
+    Directory('$log.pid').createSync();
+    await expectLater(
+      worker(log, (_) async => 0),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(Directory('$log.pid').existsSync(), isTrue);
+    expect(File('$log.pid.tmp').existsSync(), isFalse);
+  });
+
+  test('a forced condition tries examples it changes first', () async {
+    // The first two mutants force free shipping, then paid shipping.
+    // Only the second one needs to skip past the two paid examples.
+    final trace = File(p.join(package, 'judges'));
+    addTearDown(trace.deleteSync);
+    final oracle = variant('weakened_test.dart')
+        .replaceFirst(
+          'import ',
+          "import 'dart:async';\nimport 'dart:io';\nimport ",
+        )
+        .replaceFirst("=> observe('fee', shippingFee(total)),", r"""
+{
+  if (Zone.current[#sibylGapsMutant] == true) {
+    File('judges').writeAsStringSync('$total\n', mode: FileMode.append);
+  }
+  observe('fee', shippingFee(total));
+},""");
+    final (code, output, _) = await gaps(oracle);
+    expect(code, 1, reason: output);
+    expect(trace.readAsLinesSync().take(2), ['0', '9000']);
   });
 
   test('a calibration alone cannot kill a boundary mutant', () async {
